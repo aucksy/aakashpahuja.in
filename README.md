@@ -89,6 +89,7 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 - No `shadowBlur` or new gradients per frame in `SceneBeneath` — bake a sprite.
 - No full-screen `backdrop-filter` over video — the blur is baked into the
   `world-*-soft.mp4` files (720p, gblur 3.33, saturation 1.12).
+- One Fontshare link per font: a link with two families returns only the first.
 - Media is cached for 30 days (`public/_headers`): a changed file needs a new name.
 
 ## Milestone roadmap
