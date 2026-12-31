@@ -8,10 +8,16 @@
 //             bass onset pops them + throws sparks; monochrome → colour ignite.
 //             A `burst` amount blows the ring open at the climax (§12 SC-02A,
 //             §16.4). Ported from the canonical `mountBurst` prototype.
+//
+// Speed: nothing here may blur or rebuild gradients per frame. Every glyph (with
+// its glow or contact shadow) is painted ONCE into a small sprite and stamped
+// with drawImage; `shadowBlur` on 30 live glyph draws was a third of the dance's
+// frame cost. Motion advances in fixed 1/60 s steps (`steps`), so it takes the
+// same wall-clock time on a 30, 60 or 144 Hz screen.
 
 import { createHiddenObjects, stepObjects, type HiddenObject } from '@/lib/objects';
 import { drawWeighty, drawGlyph } from '@/lib/glyphs';
-import { lerpPalette, type Palette } from '@/theme/palettes';
+import { DARK, LIGHT, lerpPalette, type Palette } from '@/theme/palettes';
 import { rgbToCss, rgbToHex, mixHex } from '@/lib/color';
 
 export interface Bands {
@@ -27,13 +33,12 @@ export interface SceneState {
   ptrOn: number;
   themeMix: number; // 0 = Neon Nightfall, 1 = Golden Daybreak
   reduced: boolean;
-  mode: 'idle' | 'dance' | 'world';
+  mode: 'idle' | 'dance';
   colorMix: number; // idle ignite (Enter preview)
   bands: Bands;
   burst: number; // 0..1 climax blow-out
   gathering: boolean; // rearranging into the ring, awaiting the first beat
   emphasis: boolean; // count-in (beats 1–3): every object pops + jumps, hard
-  scroll: number; // 0..1 journey playhead — parallax travel through the city
 }
 
 interface DanceState {
@@ -58,6 +63,33 @@ interface Spark {
   col: string;
 }
 
+/** A pre-painted glyph: `half` is the distance from its centre to its edge. */
+interface Sprite {
+  canvas: HTMLCanvasElement;
+  half: number;
+}
+
+const GLOW_STEP = 5; // px between baked glow strengths — too fine to see switch
+const GLOW_MAX = 12; // strongest baked glow = GLOW_STEP * GLOW_MAX px
+// Ignite colours move through 8 steps in a theme sweep, so a toggle mid-dance
+// bakes a handful of sprites instead of a new set every frame.
+const sweepStep = (themeMix: number) => Math.round(themeMix * 8) / 8;
+const MONO = 'rgba(150,164,196,0.65)';
+const MONO_GLOW = 'rgba(150,164,196,0.8)';
+
+function makeSprite(half: number, paint: (ctx: CanvasRenderingContext2D) => void): Sprite {
+  const canvas = document.createElement('canvas');
+  const h = Math.max(1, Math.ceil(half));
+  canvas.width = h * 2;
+  canvas.height = h * 2;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.translate(h, h);
+    paint(ctx);
+  }
+  return { canvas, half: h };
+}
+
 export class SceneBeneath {
   readonly canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -72,19 +104,15 @@ export class SceneBeneath {
   private calm = 1;
   private sw = 2;
   private sh = 2;
-  private cityImg: HTMLImageElement;
-  private cityReady = false;
+  private readonly sprites = new Map<string, Sprite>();
+  private backdrop: { theme: Palette; canvas: HTMLCanvasElement } | null = null;
+  private warmIndex = 0;
 
   constructor() {
     this.canvas = document.createElement('canvas');
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('SceneBeneath: 2D context unavailable');
     this.ctx = ctx;
-    this.cityImg = new Image();
-    this.cityImg.onload = () => {
-      this.cityReady = true;
-    };
-    this.cityImg.src = '/assets/city.avif';
     this.dance = this.objects.map((o, i) => ({
       dx: 0,
       dy: 0,
@@ -149,33 +177,101 @@ export class SceneBeneath {
     this.sh = Math.max(2, Math.round((this.sw * viewH) / Math.max(1, viewW)));
     this.canvas.width = this.sw;
     this.canvas.height = this.sh;
+    this.release(); // sprites are baked for one canvas size
   }
 
-  step(dt: number, time: number, s: SceneState): void {
+  /** Drop every baked sprite (canvas resized, or the glass has dissolved). */
+  release(): void {
+    this.sprites.clear();
+    this.backdrop = null;
+    this.warmIndex = 0;
+  }
+
+  /** Advance by `steps` fixed 1/60 s ticks, then paint once. */
+  step(steps: number, time: number, s: SceneState): void {
     const P = lerpPalette(s.themeMix);
-    if (s.mode === 'world') {
-      this.paintCity(P, s, time);
-      return;
-    }
     if (s.mode === 'idle') {
       this.danceInit = false;
       this.calm = 1;
       this.sparks.length = 0;
-      stepObjects(this.objects, dt, time, s.ptr, s.ptrOn, s.reduced);
-      this.paintBackground(P, 0);
-      this.paintIdle(time, s.colorMix, s.themeMix);
+      for (let n = 0; n < steps; n++) {
+        stepObjects(this.objects, 1 / 60, time, s.ptr, s.ptrOn, s.reduced);
+      }
+      this.paintIdleBackground(P);
+      this.paintIdle(time, s.colorMix, s.themeMix, P);
+      this.warmDanceSprites(s.themeMix);
     } else {
       // Hold dead-still through gather + count-in; groove eases in from beat 4.
-      this.calm += ((s.gathering || s.emphasis ? 1 : 0) - this.calm) * 0.08;
-      this.paintBackground(P, s.bands.overall * (1 - this.calm * 0.6));
-      this.paintDance(time, s);
+      for (let n = 0; n < steps; n++) {
+        this.calm += ((s.gathering || s.emphasis ? 1 : 0) - this.calm) * 0.08;
+      }
+      this.paintBackground(this.ctx, P, s.bands.overall * (1 - this.calm * 0.6));
+      this.paintDance(steps, time, s);
+    }
+  }
+
+  // ---- sprites ----------------------------------------------------------
+
+  /** Glyph size the dance sprites are baked at (they are scaled when stamped). */
+  private danceRef(big: boolean): number {
+    return Math.min(this.sw, this.sh) * (big ? 0.075 : 0.05) * 1.25;
+  }
+
+  private danceSprite(type: string, big: boolean, col: string, glow: string, level: number): Sprite {
+    const key = `d|${type}|${big ? 1 : 0}|${col}|${level}`;
+    let sp = this.sprites.get(key);
+    if (!sp) {
+      const size = this.danceRef(big);
+      const blur = level * GLOW_STEP;
+      sp = makeSprite(size * 0.9 + blur * 1.1, (c) => {
+        c.shadowColor = glow;
+        c.shadowBlur = blur;
+        drawGlyph(c, type, size, col, size * 0.11);
+      });
+      this.sprites.set(key, sp);
+    }
+    return sp;
+  }
+
+  /** Bake one dance sprite per idle frame, so Enter never pays for them all. */
+  private warmDanceSprites(themeMix: number): void {
+    const n = this.objects.length;
+    const total = n * (GLOW_MAX + 1);
+    if (this.warmIndex >= total || (themeMix > 0 && themeMix < 1)) return;
+    const i = this.warmIndex++;
+    const o = this.objects[i % n];
+    const big = this.dance[i % n].big;
+    const level = Math.floor(i / n);
+    if (level === 0) {
+      for (const l of [1, 2]) this.danceSprite(o.type, big, MONO, MONO_GLOW, l);
+    } else {
+      const accent = mixHex(o.neon, o.candy, themeMix);
+      this.danceSprite(o.type, big, accent, accent, level);
     }
   }
 
   // ---- painters ---------------------------------------------------------
 
-  private paintBackground(P: Palette, energy: number): void {
-    const { ctx, sw, sh } = this;
+  /** At rest the backdrop never changes, so it is painted once per theme. */
+  private paintIdleBackground(P: Palette): void {
+    if (P !== DARK && P !== LIGHT) {
+      this.paintBackground(this.ctx, P, 0); // mid theme sweep
+      return;
+    }
+    if (this.backdrop?.theme !== P) {
+      const canvas = document.createElement('canvas');
+      canvas.width = this.sw;
+      canvas.height = this.sh;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      this.paintBackground(ctx, P, 0);
+      this.backdrop = { theme: P, canvas };
+    }
+    this.ctx.drawImage(this.backdrop.canvas, 0, 0);
+  }
+
+  private paintBackground(ctx: CanvasRenderingContext2D, P: Palette, energy: number): void {
+    const { sw, sh } = this;
     const g = ctx.createLinearGradient(0, 0, 0, sh);
     g.addColorStop(0, rgbToCss(P.bg[0]));
     g.addColorStop(0.55, rgbToCss(P.bg[1]));
@@ -197,69 +293,40 @@ export class SceneBeneath {
     }
   }
 
-  /** SC-03+ — the neon city behind the (now clear) glass, parallaxed by scroll
-   *  (travel) and cursor. In the deep journey the ripple downgrades to a subtle
-   *  cursor-lens refraction, so this is the persistent world backdrop (§23). */
-  private paintCity(P: Palette, s: SceneState, time: number): void {
-    const { ctx, sw, sh } = this;
-    // neon sky wash (theme-graded) + light-source glows
-    this.paintBackground(P, 0.15);
-
-    if (this.cityReady) {
-      const img = this.cityImg;
-      const ar = img.width / img.height;
-      const car = sw / sh;
-      let dw: number;
-      let dh: number;
-      if (car > ar) {
-        dw = sw * 1.08;
-        dh = dw / ar;
-      } else {
-        dh = sh * 1.12;
-        dw = dh * ar;
-      }
-      const px = (s.ptr[0] - 0.5) * -34; // cursor parallax
-      const py = -s.scroll * sh * 0.4 + Math.sin(time * 0.25) * 4; // scroll travel + drift
-      ctx.save();
-      ctx.globalAlpha = 0.92;
-      ctx.drawImage(img, (sw - dw) / 2 + px, (sh - dh) * 0.42 + py, dw, dh);
-      ctx.restore();
-    }
-
-    // theme haze + a road-glow floor so content sits in air above the road
-    const warm = s.themeMix > 0.5;
-    const g = ctx.createLinearGradient(0, 0, 0, sh);
-    g.addColorStop(0, warm ? 'rgba(255,230,200,0.10)' : 'rgba(18,8,40,0.12)');
-    g.addColorStop(0.55, warm ? 'rgba(255,225,195,0.04)' : 'rgba(10,8,26,0.06)');
-    g.addColorStop(1, warm ? 'rgba(255,210,170,0.5)' : 'rgba(8,6,20,0.66)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, sw, sh);
-  }
-
-  private paintIdle(time: number, colorMix: number, themeMix: number): void {
+  private paintIdle(time: number, colorMix: number, themeMix: number, P: Palette): void {
     const { ctx, sw, sh } = this;
     const light = themeMix > 0.5;
-    const baseHex = rgbToHex(lerpPalette(themeMix).base);
+    const baseHex = rgbToHex(P.base);
     const S = Math.min(sw, sh);
+    // Sprites only once the theme has settled and nothing is igniting; the short
+    // sweep between worlds changes colour every frame, so it paints live.
+    const settled = (P === DARK || P === LIGHT) && colorMix === 0;
     for (const o of this.objects) {
       const size = S * 0.13 * o.scl;
+      const rot = o.rot + Math.sin(time * 0.5 + o.ph) * 0.05;
+      if (settled) {
+        const key = `i|${o.type}|${o.scl}|${light ? 1 : 0}`;
+        let sp = this.sprites.get(key);
+        if (!sp) {
+          // Baked at 2× so the slow tilt stays crisp.
+          sp = makeSprite(size * 2 * 0.95, (c) =>
+            drawWeighty(c, o.type, 0, 0, size * 2, 0, baseHex, baseHex, 0, light),
+          );
+          this.sprites.set(key, sp);
+        }
+        ctx.save();
+        ctx.translate(o.x * sw, o.y * sh);
+        ctx.rotate(rot);
+        ctx.drawImage(sp.canvas, -sp.half / 2, -sp.half / 2, sp.half, sp.half);
+        ctx.restore();
+        continue;
+      }
       const accent = mixHex(o.neon, o.candy, themeMix);
-      drawWeighty(
-        ctx,
-        o.type,
-        o.x * sw,
-        o.y * sh,
-        size,
-        o.rot + Math.sin(time * 0.5 + o.ph) * 0.05,
-        baseHex,
-        accent,
-        colorMix,
-        light,
-      );
+      drawWeighty(ctx, o.type, o.x * sw, o.y * sh, size, rot, baseHex, accent, colorMix, light);
     }
   }
 
-  private paintDance(time: number, s: SceneState): void {
+  private paintDance(steps: number, time: number, s: SceneState): void {
     const { ctx, sw, sh } = this;
     const CX = sw / 2;
     const CY = sh / 2;
@@ -285,7 +352,6 @@ export class SceneBeneath {
       const o = this.objects[i];
       const d = this.dance[i];
       const band = d.big ? bass : treble;
-      d.cf += (1 - d.cf) * 0.08;
 
       // Orbiting ring target — burst blows the radius open and scatters.
       // `live` gates ALL continuous motion (ring breathing, bob, spin, FFT
@@ -316,50 +382,56 @@ export class SceneBeneath {
       // and the ringing dies, leaving a true dead-still hold before beat 1.
       const k = s.gathering ? 0.14 : 0.024 + burst * 0.03;
       const damp = s.gathering ? 0.8 : 0.86;
-      d.dvx = (d.dvx + (tx - d.dx) * k) * damp;
-      d.dvy = (d.dvy + (ty - d.dy) * k) * damp;
-      d.dx += d.dvx;
-      d.dy += d.dvy;
-      if (s.gathering) {
-        // Deadband: once home and slow, pin to stillness — the held breath.
-        const err = Math.hypot(tx - d.dx, ty - d.dy);
-        const spd = Math.hypot(d.dvx, d.dvy);
-        if (err < base * 0.004 && spd < base * 0.002) {
-          d.dvx *= 0.5;
-          d.dvy *= 0.5;
-          d.dx += (tx - d.dx) * 0.2;
-          d.dy += (ty - d.dy) * 0.2;
+      for (let n = 0; n < steps; n++) {
+        d.dvx = (d.dvx + (tx - d.dx) * k) * damp;
+        d.dvy = (d.dvy + (ty - d.dy) * k) * damp;
+        d.dx += d.dvx;
+        d.dy += d.dvy;
+        if (s.gathering) {
+          // Deadband: once home and slow, pin to stillness — the held breath.
+          const err = Math.hypot(tx - d.dx, ty - d.dy);
+          const spd = Math.hypot(d.dvx, d.dvy);
+          if (err < base * 0.004 && spd < base * 0.002) {
+            d.dvx *= 0.5;
+            d.dvy *= 0.5;
+            d.dx += (tx - d.dx) * 0.2;
+            d.dy += (ty - d.dy) * 0.2;
+          }
         }
+        d.cf += (1 - d.cf) * 0.08;
+        d.pop *= 0.9;
+        o.rot += (d.spin * 0.02 + band * 0.03) * live;
       }
-      d.pop *= 0.9;
-      o.rot += (d.spin * 0.02 + band * 0.03) * live;
 
       const bob = Math.sin(time * (d.big ? 2.2 : 3.4) + d.ph) * base * 0.012 * (0.5 + overall) * live;
       const size =
         base *
         (d.big ? 0.075 : 0.05) *
         (1 + band * 0.5 * (0.25 + 0.75 * live) + d.pop * 0.45 + burst * 1.6);
-      const accent = mixHex(o.neon, o.candy, s.themeMix);
+      const accent = mixHex(o.neon, o.candy, sweepStep(s.themeMix));
 
       ctx.save();
       ctx.translate(d.dx, d.dy + bob);
       ctx.rotate(o.rot * 0.15);
       // Squash & stretch on the pop — the jump reads as a real bounce.
       if (d.pop > 0.02) ctx.scale(1 - d.pop * 0.08, 1 + d.pop * 0.2);
+      const k2 = size / this.danceRef(d.big);
+      const stamp = (col: string, glow: string, blur: number, alpha: number) => {
+        // Glow is in screen px, so undo the stamp's scale when picking a sprite.
+        const level = Math.max(1, Math.min(GLOW_MAX, Math.round(blur / k2 / GLOW_STEP)));
+        const sp = this.danceSprite(o.type, d.big, col, glow, level);
+        const h = sp.half * k2;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sp.canvas, -h, -h, h * 2, h * 2);
+      };
       // Monochrome underlay, fading out as colour ignites
-      ctx.globalAlpha = 1 - d.cf * 0.9;
-      ctx.shadowColor = 'rgba(150,164,196,0.8)';
-      ctx.shadowBlur = 6;
-      drawGlyph(ctx, o.type, size, 'rgba(150,164,196,0.65)', size * 0.11);
+      stamp(MONO, MONO_GLOW, 6, 1 - d.cf * 0.9);
       // Colour layer, glowing on the beat
-      ctx.globalAlpha = d.cf;
-      ctx.shadowColor = accent;
-      ctx.shadowBlur = 12 + band * 22 + d.pop * 18;
-      drawGlyph(ctx, o.type, size, accent, size * 0.11);
+      stamp(accent, accent, 12 + band * 22 + d.pop * 18, d.cf);
       ctx.restore();
     }
 
-    this.updateSparks(base);
+    this.updateSparks(steps, base);
   }
 
   private onBeat(CX: number, CY: number, base: number, themeMix: number, strong: boolean): void {
@@ -385,32 +457,43 @@ export class SceneBeneath {
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
         life: 1,
-        col: mixHex(o.neon, o.candy, themeMix),
+        col: mixHex(o.neon, o.candy, sweepStep(themeMix)),
       });
     }
   }
 
-  private updateSparks(base: number): void {
+  private updateSparks(steps: number, base: number): void {
     const { ctx } = this;
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i];
-      s.x += s.vx;
-      s.y += s.vy;
-      s.vy += base * 0.0006;
-      s.life -= 0.02;
+      for (let n = 0; n < steps; n++) {
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += base * 0.0006;
+        s.life -= 0.02;
+      }
       if (s.life <= 0) {
         this.sparks.splice(i, 1);
         continue;
       }
-      ctx.save();
+      const key = `s|${s.col}`;
+      let sp = this.sprites.get(key);
+      const R = base * 0.006 + 1; // radius at birth
+      if (!sp) {
+        sp = makeSprite(R + 12, (c) => {
+          c.fillStyle = s.col;
+          c.shadowColor = s.col;
+          c.shadowBlur = 10;
+          c.beginPath();
+          c.arc(0, 0, R, 0, 6.28);
+          c.fill();
+        });
+        this.sprites.set(key, sp);
+      }
+      const h = (sp.half * (base * 0.006 * s.life + 1)) / R;
       ctx.globalAlpha = s.life;
-      ctx.fillStyle = s.col;
-      ctx.shadowColor = s.col;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, base * 0.006 * s.life + 1, 0, 6.28);
-      ctx.fill();
-      ctx.restore();
+      ctx.drawImage(sp.canvas, s.x - h, s.y - h, h * 2, h * 2);
+      ctx.globalAlpha = 1;
     }
   }
 }

@@ -5,6 +5,7 @@ interface Game {
   title: string;
   tag: string;
   img: string;
+  pos?: string; // focal point of the art when cropped (default: centre)
   bg: string; // fallback gradient behind the key art (shows if the image fails)
   glow: string;
 }
@@ -31,20 +32,28 @@ const GAMES: Game[] = [
     bg: 'radial-gradient(120% 100% at 60% 25%, rgba(124,155,255,0.45), transparent 60%), linear-gradient(160deg,#081020,#0a0a12)',
     glow: '#7c9bff',
   },
+  {
+    title: 'Phantom Blade Zero',
+    tag: 'Sixty-six days to live',
+    img: '/assets/game-phantom.webp',
+    pos: 'center 22%', // keep the hat and face in the wide desktop crop
+    bg: 'radial-gradient(120% 100% at 65% 25%, rgba(217,164,95,0.4), transparent 60%), linear-gradient(160deg,#15110c,#0a0a12)',
+    glow: '#d9a45f',
+  },
 ];
 
 export default function Gaming() {
   return (
     <Chapter id="gaming" label="Gaming">
       <Kicker n="07" accent="var(--violet)">
-        Gaming — three worlds
+        Gaming — four worlds
       </Kicker>
       <Reveal>
         <h2 style={{ ...h2Style, maxWidth: '18ch' }}>Worlds the road passes through.</h2>
       </Reveal>
       <Reveal delay={0.05}>
         <p style={{ ...leadStyle, marginBottom: 30 }}>
-          The stories I keep returning to — for the direction, the combat, the myth. Three portals along the way.
+          The stories I keep returning to — for the direction, the combat, the myth. Four portals along the way.
         </p>
       </Reveal>
 
@@ -68,7 +77,7 @@ export default function Gaming() {
                 loading="lazy"
                 decoding="async"
                 draggable={false}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: g.pos ?? 'center' }}
               />
               {/* readability scrim — dark at the bottom where the title sits */}
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(4,5,10,0.92) 0%, rgba(4,5,10,0.62) 24%, rgba(4,5,10,0.12) 52%, rgba(4,5,10,0) 78%)', pointerEvents: 'none' }} />

@@ -8,8 +8,8 @@
 // the CanvasTexture (which we upload with flipY=false).
 //
 // What the fragment does, in order:
-//   1. hgt()     — sum of decaying sine-ring height sources (the wipe waves) +
-//                  a faint idle breathing ripple.
+//   1. slope()   — gradient of the decaying sine-ring height sources (the wipe
+//                  waves) + a faint idle breathing ripple.
 //   2. clarity() — condensation mask: cleared under the cursor / recent wipes /
 //                  the global `u_clear` pulse, re-frosting over time.
 //   3. refraction — displace scene UVs by the height gradient (same-colour, no
@@ -43,19 +43,31 @@ export const fragmentShader = /* glsl */ `
   uniform float u_fade; // 1 = opaque glass overlay · 0 = dissolved into the 3D city
   uniform float u_rest; // scene-through at rest — theme-tuned (dark hides more)
 
-  float hgt(vec2 q) {
-    float h = 0.0;
+  // Slope of the ripple height field at q. Solved exactly in ONE pass over the
+  // sources; it used to be measured by evaluating the whole field four times.
+  vec2 slope(vec2 q) {
+    vec2 g = vec2(0.0);
     for (int i = 0; i < ${MAX}; i++) {
       if (u_age[i] >= 0.0) {
-        float d = distance(q, u_orig[i]);
+        vec2 v = q - u_orig[i];
+        float d = max(length(v), 1e-4);
         float t = u_age[i];
-        float r = t * 0.30;
-        float e = exp(-t * 1.4) * exp(-pow((d - r) / 0.12, 2.0));
-        h += sin((d - r) * 38.0) * e * u_amp[i];
+        float x = d - t * 0.30;
+        float e = exp(-t * 1.4 - x * x / 0.0144) * u_amp[i];
+        g += (v / d) * e * (38.0 * cos(x * 38.0) - sin(x * 38.0) * x / 0.0072);
       }
     }
-    h += 0.011 * sin(q.x * 10.0 + u_time * 0.5) * sin(q.y * 8.0 - u_time * 0.45);
-    return h * 0.72;
+    float ax = q.x * 10.0 + u_time * 0.5;
+    float ay = q.y * 8.0 - u_time * 0.45;
+    g += 0.011 * vec2(10.0 * cos(ax) * sin(ay), 8.0 * sin(ax) * cos(ay));
+    return g * 0.72;
+  }
+
+  // The scene texture is uploaded as plain bytes and decoded here. Asking the
+  // GPU for an sRGB texture instead pushes every canvas upload through a slow
+  // CPU copy (measured 18.6 ms vs 2.9 ms per frame on an AMD Vega 8).
+  vec3 toLinear(vec3 c) {
+    return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(0.04045))));
   }
 
   float clarity(vec2 q) {
@@ -80,9 +92,7 @@ export const fragmentShader = /* glsl */ `
     uv.x += 0.0035 * sin(v_uv.y * 8.0 + u_time * 0.5);
     uv.y += 0.0035 * cos(v_uv.x * 7.0 + u_time * 0.4);
     vec2 e = vec2(1.5 / u_res.x, 1.5 / u_res.y);
-    float hx = hgt(v_uv + vec2(e.x, 0.0)) - hgt(v_uv - vec2(e.x, 0.0));
-    float hy = hgt(v_uv + vec2(0.0, e.y)) - hgt(v_uv - vec2(0.0, e.y));
-    vec2 grad = vec2(hx, hy);
+    vec2 grad = slope(v_uv) * 2.0 * e;
     float cl = clarity(v_uv);
     vec2 suv = uv - grad * (0.35 + cl * 0.5);
     float blur = mix(3.0, 0.28, cl) / u_res.y;
@@ -99,7 +109,7 @@ export const fragmentShader = /* glsl */ `
     vec3 c2 = col;
     c2.r = texture2D(u_tex, suv + grad * 0.012).r;
     c2.b = texture2D(u_tex, suv - grad * 0.012).b;
-    col = mix(col, c2, 0.5);
+    col = toLinear(mix(col, c2, 0.5));
     // Frost opacity: heavily frosted at rest — the world is HIDDEN except where
     // the cursor/finger wipes (~90% clear trail), then it re-frosts. u_rest is
     // theme-tuned: dark frost is dark, so it needs a lower floor than light's
@@ -110,5 +120,8 @@ export const fragmentShader = /* glsl */ `
     float vig = smoothstep(1.15, 0.25, distance(v_uv, vec2(0.5)));
     col *= mix(0.82, 1.05, vig);
     gl_FragColor = vec4(col, u_fade);
+    // No-op inside the post chain; encodes when drawing straight to the screen,
+    // so the glass keeps the same brightness with and without post.
+    #include <colorspace_fragment>
   }
 `;

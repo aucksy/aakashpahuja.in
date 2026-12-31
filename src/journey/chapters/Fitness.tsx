@@ -11,8 +11,8 @@ const HEVY = 'https://hevy.com/user/aucksy';
 // Workout reel covers (saved locally in public/assets). Same square-tile
 // pattern as the Guitar chapter; the Hevy pill sits after them.
 const REELS = [
-  { href: 'https://www.instagram.com/reel/ComBPwdgzXx/', cover: '/assets/workout-1.jpg' },
-  { href: 'https://www.instagram.com/reel/CpjoO7jomOk/', cover: '/assets/workout-2.jpg' },
+  { href: 'https://www.instagram.com/reel/ComBPwdgzXx/', cover: '/assets/workout-1.webp' },
+  { href: 'https://www.instagram.com/reel/CpjoO7jomOk/', cover: '/assets/workout-2.webp' },
 ];
 
 const EQUIV = [

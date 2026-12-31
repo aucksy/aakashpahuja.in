@@ -46,6 +46,10 @@ export default function WaveRing({ size = 320 }: { size?: number }) {
       const energy = entered ? 0.22 + live * 1.7 : st.volume;
 
       ctx.clearRect(0, 0, WW, WW);
+      ctx.strokeStyle = accCss(0.24 + energy * 0.6);
+      ctx.lineWidth = WW * 0.007;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
       for (let i = 0; i < n; i++) {
         const a = (i / n) * 6.28;
         const wobble = reduced ? 0.7 : 0.5 + 0.5 * Math.sin(t * 3.2 + i * 0.55);
@@ -55,14 +59,10 @@ export default function WaveRing({ size = 320 }: { size?: number }) {
         const y1 = cy + Math.sin(a) * R;
         const x2 = cx + Math.cos(a) * (R + len);
         const y2 = cy + Math.sin(a) * (R + len);
-        ctx.strokeStyle = accCss(0.24 + energy * 0.6);
-        ctx.lineWidth = WW * 0.007;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
-        ctx.stroke();
       }
+      ctx.stroke();
 
       // Faint base ring
       ctx.strokeStyle = accCss(0.14);

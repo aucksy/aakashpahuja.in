@@ -12,12 +12,13 @@
 //
 //   full — everything as designed
 //   trim — glass buffer ×0.72 dpr (≈ half the shaded pixels); look unchanged
-//   lite — + post chain off (bloom/grain/vignette) and the world scrim's
-//          backdrop blur off; the frost hides the resolution, DOM stays sharp
+//   lite — + post chain off (bloom/grain/vignette); the frost hides the
+//          resolution, DOM stays sharp
 
 export type GlassTier = 'full' | 'trim' | 'lite';
 
-const KEY = 'aakash.glassTier.v1';
+// v2: the icon upload got ~6× cheaper, so levels measured before that are stale.
+const KEY = 'aakash.glassTier.v2';
 const ORDER: GlassTier[] = ['full', 'trim', 'lite'];
 
 let tier: GlassTier = (() => {
@@ -41,9 +42,9 @@ export function glassTier(): GlassTier {
   return tier;
 }
 
-/** One step down (full → trim → lite), persisted. Returns the new tier. */
-export function degradeTier(): GlassTier {
-  tier = ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(tier) + 1)];
+/** Step down (full → trim → lite), persisted. Returns the new tier. */
+export function degradeTier(steps = 1): GlassTier {
+  tier = ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(tier) + steps)];
   persist();
   return tier;
 }

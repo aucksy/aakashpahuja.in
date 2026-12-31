@@ -1,0 +1,17 @@
+# Built JS/CSS carry a content hash in the name, so they can be kept forever.
+/assets/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+# Media keeps its name: give a changed picture or video a NEW file name.
+/assets/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+/assets/*.mp4
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+/assets/*.mp3
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000

@@ -11,9 +11,9 @@ const IG = 'https://instagram.com/aakashpahuja108';
 // Reel cover art (saved locally in public/assets so it never depends on
 // Instagram's expiring CDN URLs). Each square tile links to its own reel.
 const REELS = [
-  { href: 'https://www.instagram.com/reel/DUdT5r1kp9N/', cover: '/assets/reel-1.jpg' },
-  { href: 'https://www.instagram.com/reel/DSPxuoskiJu/', cover: '/assets/reel-2.jpg' },
-  { href: 'https://www.instagram.com/reel/CwnemWAyueR/', cover: '/assets/reel-3.jpg' },
+  { href: 'https://www.instagram.com/reel/DUdT5r1kp9N/', cover: '/assets/reel-1.webp' },
+  { href: 'https://www.instagram.com/reel/DSPxuoskiJu/', cover: '/assets/reel-2.webp' },
+  { href: 'https://www.instagram.com/reel/CwnemWAyueR/', cover: '/assets/reel-3.webp' },
 ];
 
 /** Six neon strings that become the audio waveform — bass moves the low strings,

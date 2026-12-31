@@ -32,7 +32,7 @@ code). glTF/GLB, Draco-compressed, KTX2/Basis textures, 2k–8k tris each, < 150
 
 ## B · City & environment (Milestone 2)
 
-- **Hero skyline** — `public/assets/city.avif` is the definitive reference (deep
+- **Hero skyline** — `city.avif` (in git history, before 31 Dec 2026) is the definitive reference (deep
   violet sky, cyan/magenta towers, arched bridge, distant airship). Option A:
   parallaxed 2.5D layers cut from a high-res matte painting. Option B: low-poly 3D
   city (Quaternius / KitBash3D) lit to match. **Match the palette exactly.**

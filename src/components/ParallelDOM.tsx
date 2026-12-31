@@ -60,7 +60,7 @@ export default function ParallelDOM() {
       <section aria-label="Beyond work">
         <h2>Beyond work</h2>
         <p>Fitness: lifted 9,775 kg since 2022 (tracked on Hevy).</p>
-        <p>Guitar &amp; singing; gaming — Elden Ring, Black Myth: Wukong, God of War.</p>
+        <p>Guitar &amp; singing; gaming — Elden Ring, Black Myth: Wukong, God of War, Phantom Blade Zero.</p>
       </section>
 
       <nav aria-label="Links">

@@ -5,9 +5,12 @@
 
 import { loadSignal } from '@/scenes/Landing/loadSignal';
 
+// The soft focus + slight saturation the page used to apply live (a full-screen
+// `backdrop-filter: blur(5px) saturate(1.12)` over playing video, on every frame)
+// is baked into these files. Blurred footage also compresses far smaller.
 export const WORLD_VIDEOS = {
-  dark: '/assets/world-city.mp4',
-  light: '/assets/world-beach.mp4',
+  dark: '/assets/world-city-soft.mp4',
+  light: '/assets/world-beach-soft.mp4',
 } as const;
 
 export function worldVideoUrl(theme: 'dark' | 'light'): string {

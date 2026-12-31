@@ -81,6 +81,16 @@ reinvented**. The scene-beneath uses a 2D-canvas → `CanvasTexture` technique
 (faithful to the reference); swapping in real GLB 3D objects + a render-target is
 a clean later upgrade (see `ASSETS_TODO.md`).
 
+## Speed rules (measured 31 Dec 2026, AMD Vega 8 laptop, 1080p)
+
+- The landing's slow part was the ICON canvas, not the glass shader: tagging that
+  texture `SRGBColorSpace` forced a slow upload (18.6 ms vs 2.9 ms per frame).
+  Keep it `NoColorSpace`; the shader decodes.
+- No `shadowBlur` or new gradients per frame in `SceneBeneath` — bake a sprite.
+- No full-screen `backdrop-filter` over video — the blur is baked into the
+  `world-*-soft.mp4` files (720p, gblur 3.33, saturation 1.12).
+- Media is cached for 30 days (`public/_headers`): a changed file needs a new name.
+
 ## Milestone roadmap
 
 | # | Scene | Status |
@@ -91,13 +101,13 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 | **3** | **My Apps — phone tours w/ real screens (SC-04)** | ✅ |
 | **4** | **Fitness — 9,775 kg lifting saga (SC-05)** | ✅ |
 | **5** | **Guitar & Singing — audio-reactive strings (SC-06)** | ✅ |
-| **6** | **Gaming — three worlds (SC-07)** | ✅ *(stylised art placeholders)* |
+| **6** | **Gaming — four worlds (SC-07)** | ✅ *(stylised art placeholders)* |
 | **7** | **GitHub — contribution constellation (SC-08)** | ✅ *(sample data)* |
 | **8** | **Arrival / Contact (SC-09)** | ✅ |
 
 **Two worlds, two real environments** (`src/journey/WorldBackdrop.tsx`): the dark
-"Neon Nightfall" city (`world-city.mp4`) and the light "Golden Daybreak" beach
-(`world-beach.mp4`) crossfade behind the journey, with a GPU chroma-keyed avatar
+"Neon Nightfall" city (`world-city-soft.mp4`) and the light "Golden Daybreak" beach
+(`world-beach-soft.mp4`) crossfade behind the journey, with a GPU chroma-keyed avatar
 (`src/journey/AvatarIntro.tsx`) walking in as the tour guide. The glass overlay
 dissolves into the world at T1. The Hero is type-driven (no video monolith).
 
@@ -106,8 +116,6 @@ dissolves into the world at T1. The Hero is type-driven (no video monolith).
 must stay EMPTY for overture-feel files unless explicitly re-approved.
 
 Remaining polish, in rough priority:
-- Compress the world videos (`world-city.mp4` ~13MB, `world-beach.mp4` ~12MB,
-  `avatar-walk.mp4` ~6MB) → WebM / lower bitrate.
 - Light-world daybreak treatment for the 3D city (palette exists, needs tuning).
 - Pinned scroll set-pieces, Work ⇄ Play morph everywhere (T2), live GitHub +
   Hevy data, licensed game key-art.

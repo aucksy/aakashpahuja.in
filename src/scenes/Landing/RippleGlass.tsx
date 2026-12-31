@@ -25,23 +25,27 @@ const TRAIL_TAU = 0.85; // seconds — wipe-trail re-frost time constant
 
 /** The fullscreen glass quad: paints the world beneath into a CanvasTexture and
  *  runs the ripple fragment shader over it each frame. */
-function Ripple({ onDegrade }: { onDegrade: () => void }) {
+function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
   const { gl, size } = useThree();
   const meshRef = useRef<THREE.Mesh>(null);
 
   // Overture-only frame-time governor (perfTier § user): samples the REAL rAF
-  // cadence. A 30-frame warmup skips shader-compile stutter; p75 over 60-frame
-  // windows so a single GC spike can't demote a healthy machine. Goes inert
+  // cadence. A short warmup skips shader-compile stutter; p75 over a ~0.7s window
+  // so a single GC spike can't demote a healthy machine. Timed in ms, not frames:
+  // counted in frames, a 15fps machine took 12s to settle and most visitors had
+  // already pressed Enter on the heaviest tier. Goes inert
   // the moment the visitor enters — the sacred gather/count-in never sees a
   // tier change — and stops for good once a window holds ~50fps or the floor
   // tier is reached.
-  const probe = useRef({ warm: 0, samples: [] as number[], active: true });
+  const probe = useRef({ warmMs: 0, sampleMs: 0, samples: [] as number[], active: true });
 
   const scene = useMemo(() => new SceneBeneath(), []);
   const texture = useMemo(() => {
     const t = new THREE.CanvasTexture(scene.canvas);
     t.flipY = false; // scene canvas is y-down, top-left origin — matches v_uv
-    t.colorSpace = THREE.SRGBColorSpace;
+    // Deliberately NOT tagged SRGBColorSpace: that upload is ~6× slower. The
+    // shader decodes instead (see toLinear in rippleShader).
+    t.colorSpace = THREE.NoColorSpace;
     t.minFilter = THREE.LinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = false;
@@ -113,6 +117,8 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
     beatCount: 0, // beats since the lock — 1..3 get the emphasized count-in
     fade: 1, // glass overlay opacity — dissolves to reveal the 3D city at world
     prevT: performance.now(),
+    ticks: 0, // fraction of a 1/60s tick carried to the next frame
+    released: false,
   });
 
   // Pointer / touch → decaying wave sources (§16.1). Ported from canonical onMove.
@@ -218,8 +224,20 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
   useFrame(() => {
     const s = rt.current;
     const now = performance.now();
-    const dt = Math.min(0.05, (now - s.prevT) / 1000);
+    const dt = Math.min(0.1, (now - s.prevT) / 1000);
     s.prevT = now;
+    // Springs and easings below are tuned per 1/60s tick. Run as many ticks as
+    // really elapsed, so the dance keeps musical time at 30fps and does not race
+    // on a 144Hz screen. A steady 60Hz always gets exactly one.
+    let ticks = 1;
+    if (Math.abs(dt * 60 - 1) < 0.25) {
+      s.ticks = 0;
+    } else {
+      s.ticks += dt * 60;
+      ticks = Math.max(0, Math.round(s.ticks));
+      s.ticks -= ticks;
+    }
+    const easeBy = (rate: number) => 1 - Math.pow(1 - rate, ticks);
     const time = now / 1000;
     const st = useExperience.getState();
 
@@ -229,17 +247,19 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
       if (pb.active) {
         if (st.phase !== 'overture') {
           pb.active = false; // entered — the tier is locked for this visit
-        } else if (!document.hidden && ++pb.warm > 30) {
+        } else if (!document.hidden && (pb.warmMs += dt * 1000) > 500) {
           pb.samples.push(dt);
-          if (pb.samples.length >= 60) {
+          pb.sampleMs += dt * 1000;
+          if (pb.sampleMs >= 700 && pb.samples.length >= 8) {
             const sorted = [...pb.samples].sort((a, b) => a - b);
             const p75 = sorted[(sorted.length * 0.75) | 0];
             pb.samples.length = 0;
+            pb.sampleMs = 0;
             if (p75 > 1 / 48) {
               // Sustained sub-~50fps: step down, then re-probe after a fresh
               // warmup (the dpr/post realloc itself stutters a few frames).
-              pb.warm = 0;
-              onDegrade();
+              pb.warmMs = 0;
+              onDegrade(p75 > 1 / 28 ? 2 : 1); // far off the mark → straight to the floor
               if (glassTier() === 'lite') pb.active = false; // floor reached
             } else {
               pb.active = false; // holds the rate — settled at this tier
@@ -250,7 +270,7 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
     }
 
     // decay pointer influence + age out the ripple sources
-    s.ptrOn *= 0.97;
+    s.ptrOn *= Math.pow(0.97, ticks);
     for (let i = 0; i < MAX; i++) {
       if (age[i] >= 0) {
         age[i] += dt;
@@ -260,7 +280,8 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
 
     // ease the golden-hour theme sweep
     const themeTarget = st.theme === 'light' ? 1 : 0;
-    s.themeMix += (themeTarget - s.themeMix) * 0.055;
+    s.themeMix += (themeTarget - s.themeMix) * easeBy(0.055);
+    if (Math.abs(themeTarget - s.themeMix) < 0.002) s.themeMix = themeTarget;
 
     // --- audio bands (live FFT, or a gentle synthetic pulse for quiet entry) ---
     const bands = audio.bands();
@@ -287,7 +308,13 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
       s.fade = Math.max(0, s.fade - dt * 0.8);
       uniforms.u_fade.value = s.fade;
       if (meshRef.current) meshRef.current.visible = s.fade > 0.001;
-      if (s.fade <= 0.001) return;
+      if (s.fade <= 0.001) {
+        if (!s.released) {
+          s.released = true;
+          scene.release();
+        }
+        return;
+      }
     } else {
       s.fade = 1;
       uniforms.u_fade.value = 1;
@@ -388,7 +415,7 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
     // clarity: frosted overture (pointer wipes) → glass fully clears during the
     // gather, so beats 1·2·3 are watched through CLEAR glass, never blur.
     const clearTarget = phase === 'overture' ? 0 : 1;
-    s.clearPulse += (clearTarget - s.clearPulse) * 0.12;
+    s.clearPulse += (clearTarget - s.clearPulse) * easeBy(0.12);
 
     // Count beats since the lock — the first three are the emphasized count-in.
     if (s.beatLocked && !gathering && danceBands.beat) s.beatCount++;
@@ -406,7 +433,7 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
       loadSignal.countInDone = true;
     }
 
-    scene.step(dt, time, {
+    scene.step(ticks, time, {
       ptr: s.ptr,
       ptrOn: Math.min(1, s.ptrOn),
       themeMix: s.themeMix,
@@ -417,7 +444,6 @@ function Ripple({ onDegrade }: { onDegrade: () => void }) {
       burst: loadSignal.burst,
       gathering,
       emphasis: s.beatCount > 0 && s.beatCount <= 3,
-      scroll: st.scroll,
     });
     texture.needsUpdate = true;
 
@@ -536,7 +562,15 @@ export default function RippleGlass() {
   // machines that can't hold the frame rate; each step shrinks the buffer and
   // `lite` also drops the post chain. Frozen once the visitor enters.
   const [tier, setTier] = useState<GlassTier>(() => glassTier());
-  const onDegrade = useCallback(() => setTier(degradeTier()), []);
+  const onDegrade = useCallback((steps: number) => setTier(degradeTier(steps)), []);
+  // Once the glass has dissolved nothing on this canvas is visible again, so stop
+  // its frame loop: the journey gets the whole frame budget.
+  const [asleep, setAsleep] = useState(false);
+  useEffect(() => {
+    if (!world) return;
+    const id = window.setTimeout(() => setAsleep(true), 2500);
+    return () => window.clearTimeout(id);
+  }, [world]);
   const [dpr, setDpr] = useState(() => glassDpr(quality));
   useEffect(() => {
     const onResize = () => setDpr(glassDpr(quality));
@@ -557,6 +591,7 @@ export default function RippleGlass() {
       }}
       gl={{ alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false }}
       dpr={dpr}
+      frameloop={asleep ? 'never' : 'always'}
       camera={{ position: [0, 0, 1], near: 0.1, far: 10 }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x05060b, 1);
