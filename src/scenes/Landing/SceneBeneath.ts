@@ -82,9 +82,7 @@ function makeSprite(half: number, paint: (ctx: CanvasRenderingContext2D) => void
   const h = Math.max(1, Math.ceil(half));
   canvas.width = h * 2;
   canvas.height = h * 2;
-  // Baked on the CPU: dozens of small GPU canvases kept the graphics chip busy
-  // on a first visit, so the first glass frame came seconds late.
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.translate(h, h);
     paint(ctx);
