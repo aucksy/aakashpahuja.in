@@ -7,8 +7,9 @@
 // steps to `lite`, and everything between finds its own level.
 //
 // The tier is FROZEN the moment the visitor enters — the sacred gather /
-// count-in never sees a buffer realloc — and persisted so repeat visits
-// start already-tuned.
+// count-in never sees a buffer realloc — and kept for the browser session only:
+// measuring takes about a second, and a machine that was merely busy (or capped
+// at 30fps by a battery saver) must not be stuck on the low tier for good.
 //
 //   full — everything as designed
 //   trim — glass buffer ×0.72 dpr (≈ half the shaded pixels); look unchanged
@@ -23,7 +24,7 @@ const ORDER: GlassTier[] = ['full', 'trim', 'lite'];
 
 let tier: GlassTier = (() => {
   try {
-    const t = localStorage.getItem(KEY);
+    const t = sessionStorage.getItem(KEY);
     return t === 'trim' || t === 'lite' ? t : 'full';
   } catch {
     return 'full';
@@ -32,7 +33,7 @@ let tier: GlassTier = (() => {
 
 function persist(): void {
   try {
-    localStorage.setItem(KEY, tier);
+    sessionStorage.setItem(KEY, tier);
   } catch {
     /* private mode — tier lives for this session only */
   }
