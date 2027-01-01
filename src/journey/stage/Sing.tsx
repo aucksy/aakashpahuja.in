@@ -40,7 +40,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     const stage = el.querySelector<HTMLElement>('.sing-stage')!;
     const canvas = el.querySelector('canvas')!;
     const ctx = canvas.getContext('2d')!;
-    const cards = [...el.querySelectorAll<HTMLElement>('.sing-card')].map((node) => ({ node, bands: [...node.querySelectorAll<HTMLElement>('.sing-band')], q: EDGES.slice(1).map(() => 0) }));
+    const cards = [...el.querySelectorAll<HTMLElement>('.sing-card')].map((node) => ({ node, hit: node.querySelector<HTMLElement>('.sing-hit')!, bands: [...node.querySelectorAll<HTMLElement>('.sing-band')], q: EDGES.slice(1).map(() => 0) }));
     const touch = isTouch();
     const wave = STRINGS.map(() => ({ a: 0, at: 0.5, t: 0, last: 0 }));
     let chord = 0;
@@ -141,7 +141,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
             band.style.visibility = q <= 0 ? 'hidden' : 'visible';
             if (b < 6 && was < 0.8 !== q < 0.8) pluck(b, b % 2 ? 0.7 : 0.3, 0.55, now);
           });
-          c.node.style.pointerEvents = u > 0.5 ? 'auto' : 'none';
+          c.hit.dataset.on = String(u > 0.62);
         });
         if (on !== chord) {
           chord = on;

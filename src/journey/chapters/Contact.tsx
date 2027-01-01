@@ -71,6 +71,8 @@ export default function Contact() {
           <div style={{ marginTop: 64, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--dim)' }}>
             Aakash Pahuja
           </div>
+          {/* NASA asks for a credit. Keep it. */}
+          <p className="picture-credits">Rocket pictures: Artemis I, 2022. NASA/Joel Kowsky and NASA/Walter Lindblom.</p>
         </Reveal>
       </div>
     </Chapter>

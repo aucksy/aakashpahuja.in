@@ -13,9 +13,6 @@ export const TOTAL_KG = 2_691_645; // Hevy · hevy.com/user/aucksy · given by A
 /** NASA, SLS Block 1 on the pad with all its fuel: 5.75 million pounds. */
 export const ROCKET_KG = 2_608_000;
 
-/** NASA asks for a credit. Keep it. */
-const CREDIT = 'Rocket pictures: Artemis I, 16 November 2022. NASA/Joel Kowsky and NASA/Walter Lindblom.';
-
 const PAD = '/assets/moon-pad.webp';
 const IGNITION = '/assets/moon-ignition.webp'; // lined up with PAD, pixel for pixel
 const LIFTOFF = '/assets/moon-liftoff.webp';
@@ -83,7 +80,6 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     const kg = part('kg');
     const count = part('count');
     const scale = part('scale');
-    const credit = part('credit');
     const canvas = part<HTMLCanvasElement>('sparks');
     const ctx = canvas.getContext('2d');
     const sprite = sparkSprite();
@@ -197,7 +193,6 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       text(kg, fmt(kilos));
       text(count, `${Math.round(Math.min(1, f) * 100)}%`);
       show(scale, 1 - smooth((p - LIFT + 0.04) / 0.04));
-      show(credit, smooth((p - TOP + 0.08) / 0.1));
     };
 
     const load = () => {
@@ -301,7 +296,6 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
               <p className="weigh-note">With its fuel, it weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
             </div>
           </div>
-          <p className="picture-credits" data-part="credit">{CREDIT}</p>
         </div>
       </div>
     </div>
@@ -318,7 +312,6 @@ export function WeighList({ reduced }: { reduced: boolean }) {
       </p>
       <p>NASA&rsquo;s Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
       {reduced && <img src={IGNITION} alt="The Moon rocket on its launch pad at night, with the engines starting" loading="lazy" />}
-      {reduced && <p className="picture-credits">{CREDIT}</p>}
     </div>
   );
 }

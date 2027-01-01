@@ -108,7 +108,7 @@ export default function Lift({ still, children }: { still: boolean; children: Re
         if (energy < 0.004) energy = 0;
         const a = energy * force;
         shaker.style.transform = `translate3d(${(Math.sin(now / 17) * a * 0.5).toFixed(2)}px,${(Math.cos(now / 21) * a).toFixed(2)}px,0)`;
-        word.style.transform = `translate3d(${((0.5 - p) * 7).toFixed(2)}%,${(-energy * 22).toFixed(1)}px,0) scale(${(1 + energy * 0.05).toFixed(4)})`;
+        word.style.transform = `translate3d(${((0.5 - p) * 3).toFixed(2)}%,${(-energy * 22).toFixed(1)}px,0) scale(${(1 + energy * 0.05).toFixed(4)})`;
         flash.style.opacity = (0.34 + energy * 0.66).toFixed(3);
         paintDust(dt);
       },
