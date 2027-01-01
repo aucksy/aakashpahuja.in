@@ -62,7 +62,7 @@ export default function ParallelDOM() {
 
       <section aria-label="Beyond work">
         <h2>Beyond work</h2>
-        <p>Fitness: lifted 2,691,645 kg since 2022 (tracked on Hevy), more than a Moon rocket full of fuel.</p>
+        <p>Fitness: lifted 2,691,645 kg since 2022 (tracked on MettleUp), more than a Moon rocket full of fuel.</p>
         <p>Guitar &amp; singing; gaming — Elden Ring, Black Myth: Wukong, God of War, Phantom Blade Zero.</p>
       </section>
 
@@ -70,7 +70,7 @@ export default function ParallelDOM() {
         <ul>
           <li><a href="https://www.linkedin.com/in/aakashpahuja/">LinkedIn — linkedin.com/in/aakashpahuja</a></li>
           <li><a href="https://instagram.com/aakashpahuja108">Instagram — aakashpahuja108</a></li>
-          <li><a href="https://hevy.com/user/aucksy">Hevy — hevy.com/user/aucksy</a></li>
+          <li><a href="https://mettleup.fit/@aucksy">Lifting — mettleup.fit/@aucksy</a></li>
         </ul>
       </nav>
     </main>

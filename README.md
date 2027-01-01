@@ -132,7 +132,7 @@ must stay EMPTY for overture-feel files unless explicitly re-approved.
 Remaining polish, in rough priority:
 - Light-world daybreak treatment for the 3D city (palette exists, needs tuning).
 - Pinned scroll set-pieces, Work ⇄ Play morph everywhere (T2), live GitHub +
-  Hevy data, licensed game key-art.
+  MettleUp data, licensed game key-art.
 
 ## Assets
 

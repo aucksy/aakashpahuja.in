@@ -4,7 +4,7 @@ import WeighIn, { WeighList } from '../stage/WeighIn';
 import Lift from '../stage/Lift';
 import { useExperience } from '@/store/useExperience';
 
-const HEVY = 'https://hevy.com/user/aucksy';
+const STATS = 'https://mettleup.fit/@aucksy';
 
 export default function Fitness() {
   const reduced = useExperience((s) => s.reducedMotion);
@@ -22,8 +22,8 @@ export default function Fitness() {
       {reduced ? header : <WeighIn header={header} />}
       <WeighList reduced={reduced} />
       <Lift still={reduced}>
-        <a className="link-pill" href={HEVY} target="_blank" rel="noreferrer">
-          My log on Hevy
+        <a className="link-pill" href={STATS} target="_blank" rel="noreferrer">
+          My stats on MettleUp
         </a>
       </Lift>
     </Chapter>

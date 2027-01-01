@@ -9,7 +9,7 @@ import { follow } from '../follow';
 // full the engines start, and the total carries on while it lifts off.
 // Scroll drives the story; only transform and opacity change, so it stays smooth.
 
-export const TOTAL_KG = 2_691_645; // Hevy · hevy.com/user/aucksy · given by Aakash, 1 Jan 2027
+export const TOTAL_KG = 2_691_645; // same total as mettleup.fit/@aucksy · given by Aakash, 1 Jan 2027
 /** NASA, SLS Block 1 on the pad with all its fuel: 5.75 million pounds. */
 export const ROCKET_KG = 2_608_000;
 
