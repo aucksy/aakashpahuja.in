@@ -454,6 +454,7 @@ html[data-theme='light'] .app-tag {
   padding: 0;
   border: 0;
   background: var(--glow);
+  font-family: var(--font-body);
   color: #fff;
   text-align: left;
   cursor: pointer;
