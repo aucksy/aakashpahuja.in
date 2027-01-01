@@ -172,19 +172,18 @@ html::-webkit-scrollbar {
   overflow: hidden;
   pointer-events: none;
 }
-.portal-light i {
+.portal-light canvas {
   grid-area: 1 / 1;
   width: 46vmin;
   height: 46vmin;
-  border-radius: 50%;
   opacity: 0;
   will-change: transform, opacity;
-  background: radial-gradient(closest-side, transparent 70%, color-mix(in srgb, var(--ring) 30%, transparent) 80%, var(--ring) 90%, #fff 93%, var(--ring) 95%, transparent 100%);
+}
+.portal-light[data-open='true'] canvas {
   animation: portal-ring 1.25s cubic-bezier(0.3, 0, 0.3, 1) forwards;
 }
-.portal-light i:nth-child(1) { --ring: #5de5e0; }
-.portal-light i:nth-child(2) { --ring: #8b7bf7; animation-delay: 0.13s; }
-.portal-light i:nth-child(3) { --ring: #ff5db1; animation-delay: 0.26s; }
+.portal-light canvas:nth-child(2) { animation-delay: 0.13s !important; }
+.portal-light canvas:nth-child(3) { animation-delay: 0.26s !important; }
 @keyframes portal-ring {
   0% { transform: scale(0.5); opacity: 0; }
   18% { opacity: 0.95; }

@@ -2,6 +2,7 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { useExperience } from '@/store/useExperience';
 import { audio } from '@/audio/AudioEngine';
 import { loadSignal } from './loadSignal';
+import PortalRings from './PortalRings';
 import EnterControls from './EnterControls';
 import NoWebGLFallback from '@/components/NoWebGLFallback';
 import Journey from '@/journey/Journey';
@@ -103,13 +104,7 @@ export default function Landing() {
           <RippleGlass />
         </Suspense>
       </div>
-      {phase === 'world' && (
-        <div className="portal-light" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
+      {(phase === 'burst' || phase === 'world') && <PortalRings open={phase === 'world'} />}
       <EnterControls />
       {/* The journey (Lenis + all its chapters + their canvas loops) is NOT
           mounted until we're in the world — so nothing competes with the

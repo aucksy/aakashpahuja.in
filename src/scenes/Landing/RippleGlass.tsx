@@ -308,7 +308,11 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     // At `world` this loop stops: the last picture stays on the canvas and the
     // `.glass-stage` wrapper flies it past the viewer in CSS (index.css). Painting
     // the glass AND starting the world together froze slow GPUs for over a second.
-    if (st.phase === 'world') return;
+    if (st.phase === 'world') {
+      loadSignal.burst = 1;
+      loadSignal.countInDone = true;
+      return;
+    }
 
     // --- scheduled beat clock: did the playhead cross a grid beat this frame? ---
     // (sample-clock accurate + volume-independent — the analyser taps pre-gain,
@@ -397,8 +401,6 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     } else if (phase === 'burst') {
       loadSignal.burst = Math.min(1, (time - s.burstStart) / BURST_DURATION);
       if (loadSignal.burst >= 1) st.setPhase('world');
-    } else if (phase === 'world') {
-      loadSignal.burst = 1;
     }
 
     // clarity: frosted overture (pointer wipes) → glass fully clears during the
@@ -416,8 +418,7 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     if (
       !loadSignal.countInDone &&
       ((s.beatLocked && (s.beatCount >= 4 || time - s.lockWall > 2.6)) ||
-        phase === 'burst' ||
-        phase === 'world')
+        phase === 'burst')
     ) {
       loadSignal.countInDone = true;
     }
