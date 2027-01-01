@@ -418,7 +418,6 @@ html[data-theme='light'] .app-tag {
   top: 0;
   height: 100vh;
   height: 100svh;
-  overflow: clip;
   color: #f4f1ff;
 }
 .weigh-night,
@@ -429,7 +428,7 @@ html[data-theme='light'] .app-tag {
   position: absolute;
   inset: 0;
 }
-.weigh-night { inset: -14px; background: #030304; opacity: 0; will-change: transform, opacity; }
+.weigh-night { inset: -14px; overflow: clip; pointer-events: none; background: #030304; opacity: 0; will-change: transform, opacity; }
 .weigh-night > canvas { width: 100%; height: 100%; }
 .weigh-ground { background: #030304; }
 .weigh-up { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
@@ -452,7 +451,7 @@ html[data-theme='light'] .app-tag {
   box-shadow: 0 0 22px 3px rgba(255, 170, 80, 0.55);
 }
 .weigh-flash { background: #ffe9c2; opacity: 0; }
-.weigh-scrim { background: linear-gradient(rgba(3, 3, 4, 0.86), rgba(3, 3, 4, 0.62) 34%, rgba(3, 3, 4, 0) 48%); }
+.weigh-scrim { background: linear-gradient(rgba(3, 3, 4, 0.8), rgba(3, 3, 4, 0.6) 17%, rgba(3, 3, 4, 0) 27%); }
 .weigh-copy {
   position: absolute;
   inset: 0;
@@ -473,6 +472,7 @@ html[data-theme='light'] .app-tag {
   white-space: nowrap;
 }
 .weigh-kg small { margin-left: 0.14em; font-size: 0.34em; letter-spacing: 0; color: #ffa36b; }
+.weigh-cap { text-shadow: 0 0 16px #030304, 0 0 30px #030304; }
 .weigh-cap > * { visibility: hidden; }
 .weigh-cap > [data-part='scale'] { position: absolute; left: 22px; right: 22px; bottom: max(70px, 8svh); }
 .weigh-count,
@@ -497,7 +497,7 @@ html[data-theme='light'] .app-tag {
 }
 /* wide screens: the words stand left, the rocket right */
 .weigh-stage[data-wide='true'] .weigh-scrim {
-  background: linear-gradient(90deg, rgba(3, 3, 4, 0.88), rgba(3, 3, 4, 0.66) 34%, rgba(3, 3, 4, 0) 58%);
+  background: linear-gradient(90deg, rgba(3, 3, 4, 0.86), rgba(3, 3, 4, 0.6) 30%, rgba(3, 3, 4, 0) 46%);
 }
 .weigh-stage[data-wide='true'] .weigh-copy {
   display: flex;
@@ -513,7 +513,7 @@ html[data-theme='light'] .app-tag {
 .weigh-stage[data-wide='true'] .weigh-cap > * { position: static; grid-area: 1 / 1; margin: 0; }
 .weigh-stage[data-wide='true'] .weigh-count { font-size: clamp(24px, min(3.1vw, 8svh), 58px); }
 .weigh-stage[data-wide='true'] .weigh-end { font-size: clamp(28px, min(4.3vw, 10svh), 82px); line-height: 0.98; }
-.weigh-stage[data-wide='true'] .weigh-note { margin-left: 0; }
+.weigh-stage[data-wide='true'] .weigh-note { margin-left: 0; max-width: 60ch; }
 .weigh-list { text-align: center; }
 .weigh-list img { display: block; width: min(100%, 560px); margin: 24px auto 40px; border-radius: 20px; }
 .picture-credits {

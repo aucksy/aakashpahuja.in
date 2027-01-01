@@ -479,7 +479,7 @@ class AudioEngine {
       src.connect(low).connect(this.rumbleGain).connect(this.gain);
       src.start();
     }
-    this.rumbleGain.gain.setTargetAtTime(Math.max(0, level) * 1.3, this.ctx.currentTime, 0.25);
+    this.rumbleGain.gain.setTargetAtTime(Math.max(0, level), this.ctx.currentTime, 0.25);
   }
 
   setVolume(v: number, muted: boolean): void {

@@ -30,6 +30,8 @@ const IGNITE = 0.45;
 const LIFT = 0.58; // the cut to the lift-off, under the flash
 const TOP = 0.84; // the camera has caught up with the rocket
 
+const BLEED = 14; // the night is this much bigger than the screen on each side, room to shake
+
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v: number) => {
   const t = clamp(v);
@@ -93,6 +95,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     let near = false;
     let loaded = false;
     let rumbling = 0;
+    let hold = 0; // keeps the night on the whole screen while the stage moves in and out
 
     const resize = () => {
       W = stage.clientWidth;
@@ -107,12 +110,12 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       pad.style.left = `${(wide ? W * 0.68 : W * 0.5) - padW * PAD_X}px`;
       pad.style.top = `${wide ? H * -0.03 : H * 0.18}px`;
       // the lift-off fills the whole screen
-      upW = Math.max(W, H * 0.98);
+      upW = Math.max(W + BLEED * 2, H * 0.98);
       upH = upW / UP_RATIO;
       up.style.width = `${upW}px`;
       up.style.height = `${upH}px`;
-      upX = wide ? (W - upW) * 0.5 : clamp(W * 0.52 - upW * UP_X, W - upW, 0);
-      upFrom = H - upH;
+      upX = wide ? 0 : clamp(W * 0.52 - upW * UP_X, W + BLEED * 2 - upW, 0);
+      upFrom = H + BLEED * 2 - upH;
       upTo = Math.min(0, H * (wide ? 0.11 : 0.42) - upH * UP_NOSE);
       canvas.width = Math.round(W / 1.5);
       canvas.height = Math.round(H / 1.5);
@@ -156,9 +159,9 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
 
     const paint = (p: number, top: number, bottom: number) => {
       // Night falls as the stage arrives and lifts as it leaves.
-      const dark = Math.min(smooth(1 - top / (H * 0.85)), smooth((bottom - H * 0.15) / (H * 0.75)));
+      const dark = Math.min(smooth(1 - top / (H * 0.6)), smooth((bottom - H * 0.4) / (H * 0.6)));
+      hold = top > 0 ? -Math.min(top, H) : Math.min(H, Math.max(0, H - bottom));
       night.style.opacity = dark.toFixed(3);
-      copy.style.opacity = dark.toFixed(3);
 
       const f = smooth(p / FULL) * 0.55 + clamp(p / FULL) * 0.45;
       const y = mix(PAD_BASE, PAD_NOSE - 0.01, f) * padH;
@@ -169,7 +172,9 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       show(line, Math.min(smooth(p / 0.03), 1 - smooth((p - FULL + 0.03) / 0.03)));
       show(ignition, smooth((p - IGNITE) / 0.05));
       show(ground, p < LIFT ? 1 : 0);
-      show(flash, p < LIFT ? smooth((p - LIFT + 0.05) / 0.05) * 0.94 : (1 - smooth((p - LIFT) / 0.08)) * 0.94);
+      const blaze = p < LIFT ? smooth((p - LIFT + 0.05) / 0.05) : 1 - smooth((p - LIFT) / 0.08);
+      show(flash, blaze * 0.94);
+      copy.style.opacity = (dark * (1 - smooth(blaze * 1.6))).toFixed(3);
 
       const climb = smooth((p - LIFT) / (TOP - LIFT));
       const rest = clamp((p - TOP) / (1 - TOP)) * H * 0.02;
@@ -207,7 +212,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       const seen = r.top < H * 0.5 && r.bottom > H * 0.4;
       const thrust = !seen ? 0 : p < LIFT ? smooth((p - IGNITE) / 0.1) * 0.55 : mix(1, 0.3, smooth((p - LIFT) / (1 - LIFT)));
       const a = thrust * (p < LIFT ? 7 : 6) * (1 - 0.8 * smooth((p - LIFT) / 0.25));
-      night.style.transform = a > 0.05 ? `translate3d(${(Math.sin(now / 23) * a + Math.sin(now / 11.3) * a * 0.5).toFixed(2)}px,${(Math.cos(now / 19) * a).toFixed(2)}px,0)` : 'none';
+      night.style.transform = `translate3d(${(Math.sin(now / 23) * a + Math.sin(now / 11.3) * a * 0.5).toFixed(2)}px,${(hold + Math.cos(now / 19) * a).toFixed(2)}px,0)`;
       paintSparks(thrust, dt, now);
       if (Math.abs(thrust - rumbling) > 0.02 || (thrust === 0 && rumbling !== 0)) {
         rumbling = thrust;
