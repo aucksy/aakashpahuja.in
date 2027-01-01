@@ -730,11 +730,11 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(83svh - 1em);
+  top: calc(82.5svh - 1em);
   text-align: center;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: min(48vw, 90svh);
+  font-size: min(43vw, 90svh);
   line-height: 1;
   letter-spacing: -0.04em;
   color: #ff6a3d;
@@ -768,10 +768,10 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 /* guitar and singing: on a phone each picture is the whole screen */
 .sing { --night: #07040b; height: calc(100lvh + 400svh); }
 .sing-stage { touch-action: pan-y; }
-.sing-card { position: absolute; inset: 0; }
+.sing-card { position: absolute; inset: 0; pointer-events: none; }
 .sing-band { position: absolute; left: 0; width: 100%; overflow: hidden; will-change: transform; }
 .sing-band img { position: absolute; left: 0; width: 100%; max-width: none; object-fit: cover; }
-.sing-hit { position: absolute; inset: 0 0 52%; transition: opacity 0.35s; }
+.sing-hit { position: absolute; inset: 0 0 52%; transition: opacity 0.35s; pointer-events: auto; }
 .sing-hit[data-on='false'] { opacity: 0; pointer-events: none; }
 .sing-hit .reel-play { display: none; }
 .sing-scrim {
@@ -974,9 +974,7 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   .note { width: 196px; height: 40px; margin: -20px 0 0 -84px; padding: 0 11px; font-size: 12.5px; border-radius: 13px; }
   .note i { width: 17px; height: 17px; border-radius: 6px; }
   .job-size strong { font-size: 64px; }
-  .night-foot { inset: auto 20px 14px auto; padding: 0; }
-  .lift .night-foot,
-  .sing .night-foot { right: 64px; }
+  .night-foot { inset: 12px 16px auto auto; padding: 0; }
   .link-pill { min-height: 42px; padding: 0 16px; font-size: 14px; }
   .sing-head { inset: 14px auto auto 64px; text-align: left; }
   .sing-head > div { display: none !important; }
