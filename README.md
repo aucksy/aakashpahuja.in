@@ -99,7 +99,7 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 | `weigh-elephant.webp` | Nevit Dilmen, Wikimedia Commons | CC BY-SA 3.0 |
 | `weigh-bus.webp` | Jon Bennett, Wikimedia Commons | CC BY 2.0 |
 | `weigh-jet.webp` | Toshi Aoki, JP Spotters, Wikimedia Commons | CC BY-SA 3.0 |
-| `weigh-rocket.webp` | Roland Arhelger, Wikimedia Commons | CC BY-SA 4.0 |
+| `weigh-rocket-2.webp` | Roland Arhelger, Wikimedia Commons | CC BY-SA 4.0 |
 | `weigh-whale.webp` | NOAA | Public domain |
 
 All five were cut out from their background. The same credits show under the weigh-in.

@@ -547,3 +547,9 @@ html[data-theme='light'] .app-tag {
 @media (prefers-reduced-motion: reduce) {
   .orbit-ring, .orbit-ring img { animation: none !important; }
 }
+
+/* Keep the first title clear of the chapter rail. */
+@media (min-width: 1181px) {
+  .portal:first-child .portal-text { left: 150px; }
+  .portal:first-child .is-small { left: 26px; }
+}

@@ -24,7 +24,7 @@ export const ACTS: Act[] = [
   { src: '/assets/weigh-whale.webp', each: 150_000, label: 'blue whales', note: '150 tonnes each, the heaviest animal that ever lived', jitter: 0.06, gap: 1.06, end: 0.64 },
   { src: '/assets/weigh-jet.webp', each: 397_000, label: 'jumbo jets', note: '397 tonnes each, full of fuel and people', jitter: 0, gap: 1.08, end: 0.81 },
 ];
-export const ROCKET = { src: '/assets/weigh-rocket.webp', kg: 2_965_000 };
+export const ROCKET = { src: '/assets/weigh-rocket-2.webp', kg: 2_965_000 };
 const ROCKET_PART = TOTAL_KG / ROCKET.kg;
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
