@@ -633,7 +633,9 @@ html[data-theme='light'] .app-copy::before {
   .weigh-count { font-size: 24px; }
   .weigh-note { margin-top: 2px; }
   .portal-card { height: 96vh; }
-  .hero-wide { padding-top: 64px; }
+  .hud-sound { left: 2px !important; } /* in the edge, clear of the words */
+  .hero-wide { padding-top: 52px; }
+  .hero-line { font-size: min(5.2vw, 11vh); }
   /* words on the left, device on the right */
   .stacked-app {
     display: grid;

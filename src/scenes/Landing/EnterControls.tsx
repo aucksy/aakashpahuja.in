@@ -14,6 +14,8 @@ const mono: CSSProperties = {
   textTransform: 'uppercase',
 };
 
+// The panel is dark in both worlds, so its words are light in both worlds.
+const ON_PANEL = 'rgba(238,240,255,0.86)';
 const glassPanel: CSSProperties = {
   background: 'rgba(10,12,22,0.5)',
   border: '1px solid var(--glass-border)',
@@ -190,7 +192,7 @@ export default function EnterControls() {
     background: icon ? 'transparent' : active ? 'rgba(255,255,255,0.92)' : 'transparent',
     // Icon toggle: dark world → off-white (active bright, inactive dim). Light
     // world → the SELECTED icon goes dark so it reads as selected; the other stays grey.
-    color: icon ? (light ? (active ? '#241a30' : ICON_GREY) : OFFWHITE) : active ? '#06070d' : 'var(--muted)',
+    color: icon ? (light ? (active ? '#241a30' : ICON_GREY) : OFFWHITE) : active ? '#06070d' : ON_PANEL,
     opacity: icon ? (active ? 1 : light ? 0.6 : 0.38) : 1,
   });
 
@@ -217,7 +219,7 @@ export default function EnterControls() {
             exit={{ opacity: 0 }}
             onClick={toggleMute}
             aria-label={muted ? 'Unmute music' : 'Mute music'}
-            style={{ position: 'absolute', top: 'clamp(16px,3vw,28px)', right: 'clamp(16px,3vw,28px)', ...glassPanel, ...mono, color: 'var(--ink)', padding: '9px 16px', cursor: 'pointer' }}
+            style={{ position: 'absolute', top: 'clamp(16px,3vw,28px)', right: 'clamp(16px,3vw,28px)', ...glassPanel, ...mono, color: ON_PANEL, padding: '9px 16px', cursor: 'pointer' }}
           >
             {muted ? '♪ muted' : '♪ sound on'}
           </motion.button>
@@ -297,7 +299,7 @@ export default function EnterControls() {
           persistent "sound" button (from the overture on) reveals the SAME dial
           on tap — it drives the waveform + audio exactly as before. */}
       {isMobile ? (
-        <div ref={soundGroupRef} style={{ position: 'absolute', left: 'clamp(16px,3vw,28px)', bottom: 'clamp(16px,3vw,28px)', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start', pointerEvents: 'auto' }}>
+        <div ref={soundGroupRef} className="hud-sound" style={{ position: 'absolute', left: 'clamp(16px,3vw,28px)', bottom: 'clamp(16px,3vw,28px)', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start', pointerEvents: 'auto' }}>
           <AnimatePresence>
             {sliderOpen && (
               <motion.div
@@ -308,7 +310,7 @@ export default function EnterControls() {
                 transition={{ duration: 0.34, ease: [0.2, 0.7, 0.2, 1] as const }}
                 style={{ display: 'flex', flexDirection: 'column', gap: 8, ...glassPanel, borderRadius: 18, padding: '12px 16px' }}
               >
-                <span style={{ ...mono, fontSize: 9.5, color: 'var(--muted)' }}>Volume · intensity</span>
+                <span style={{ ...mono, fontSize: 9.5, color: ON_PANEL }}>Volume · intensity</span>
                 <input
                   type="range"
                   min={0}
