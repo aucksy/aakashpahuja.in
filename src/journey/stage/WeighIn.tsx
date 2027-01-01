@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { audio } from '@/audio/AudioEngine';
+import { setNight } from '../night';
 
 // The weigh-in: 2,691,645 kg shown as ONE thing, a Moon rocket full of fuel.
 // A loaded barbell goes up in reps, and lights up the rocket on its launch pad. When it is
@@ -163,6 +164,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       const dark = Math.min(smooth(1 - top / (H * 0.6)), smooth((bottom - H * 0.66) / (H * 0.34)));
       hold = top > 0 ? -Math.min(top, H) : Math.min(H, Math.max(0, H - bottom));
       night.style.opacity = dark.toFixed(3);
+      setNight('rocket', dark > 0.5);
 
       // five reps: push, hold, push
       const x = clamp(p / FULL) * REPS;
@@ -171,7 +173,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       // a window that opens upwards, with the picture held still inside it
       fill.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
       fillIn.style.transform = `translate3d(0,${(-y).toFixed(1)}px,0)`;
-      line.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+      line.style.transform = `translate3d(0,${Math.min(y, padH * 0.77).toFixed(1)}px,0)`; // clear of the words below
       show(line, 1 - smooth((p - FULL + 0.01) / 0.03));
       show(ignition, smooth((p - IGNITE) / 0.05));
       show(ground, p < LIFT ? 1 : 0);
@@ -244,6 +246,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      setNight('rocket', false);
       audio.rumble(0);
     };
   }, []);

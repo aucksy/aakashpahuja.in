@@ -473,6 +473,14 @@ html[data-theme='light'] .room-back .look-light { background: color-mix(in srgb,
 .hush strong { margin-top: 12%; font-family: var(--font-display); font-size: calc(var(--phone-h) * 0.07); line-height: 1; }
 .hush p { margin: 8px 0 0; font-size: clamp(13.5px, calc(var(--phone-h) * 0.03), 18px); line-height: 1.4; }
 
+/* Light world, black scene: the fixed labels and the bare icons turn light. */
+html[data-theme='light'][data-night] .hud > div:first-child,
+html[data-theme='light'][data-night] .hud > div > span,
+html[data-theme='light'][data-night] .hud > .hud-sound > button,
+html[data-theme='light'][data-night] .hud button:has(> svg),
+html[data-theme='light'][data-night] .chapter-rail b,
+html[data-theme='light'][data-night] .chapter-rail span { color: #dfe3f2 !important; }
+
 /* --- Career: the day job in one look ------------------------------------------ */
 .job-role { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; font-weight: 600; font-size: clamp(18px, 1.7vw, 24px); color: var(--ink); }
 .job-role b { padding: 7px 12px; border-radius: 7px; background: #006fcf; color: #fff; font-size: 13px; letter-spacing: 0.06em; }

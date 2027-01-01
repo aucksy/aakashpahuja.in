@@ -1,8 +1,9 @@
-import { useRef, useState, type ComponentType, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { useExperience } from '@/store/useExperience';
 import { APPS, type AppEntry } from '../apps';
+import { setNight } from '../night';
 import type { MomentProps } from '../stage/moments/kit';
 import MettleUpMoment from '../stage/moments/MettleUp';
 import DialedMoment from '../stage/moments/Dialed';
@@ -84,6 +85,12 @@ function Stage() {
   const pos = useTransform(scrollYProgress, (v) => v * N);
   const [active, setActive] = useState(0);
   useMotionValueEvent(pos, 'change', (v) => setActive(Math.max(0, Math.min(N - 1, Math.floor(v + SLIDE / 2)))));
+
+  const onStage = useInView(ref, { margin: '-50% 0px' });
+  useEffect(() => {
+    setNight('apps', onStage && APPS[active].moment === 'dialed');
+    return () => setNight('apps', false);
+  }, [onStage, active]);
 
   const go = (i: number) => {
     const el = ref.current;

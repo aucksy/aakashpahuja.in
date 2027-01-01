@@ -201,7 +201,7 @@ export default function EnterControls() {
   const centerKey = phase === 'overture' ? 'enter' : phase === 'loading' ? 'loading' : 'none';
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+    <div className="hud" style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
       {/* Identity kicker — hidden on phones, where it would collide with the
           mute pill; the Hero re-states the name + title in-content just below. */}
       <div style={{ position: 'absolute', top: 'clamp(18px,3vw,30px)', left: 'clamp(18px,3vw,30px)', ...mono, color: sceneMuted, transition: ease, display: isMobile ? 'none' : 'flex', gap: 10, alignItems: 'center' }}>
