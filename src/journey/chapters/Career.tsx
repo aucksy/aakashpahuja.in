@@ -14,9 +14,9 @@ const scaleStyle: CSSProperties = {
 };
 
 const SIZE = [
-  ['19', 'markets moved to a modern platform'],
-  ['90+', 'projects delivered'],
-  ['500+', 'customer messages tested'],
+  ['19', 'markets on a new platform'],
+  ['90+', 'projects'],
+  ['500+', 'messages tested'],
 ];
 
 export default function Career() {
@@ -48,11 +48,11 @@ export default function Career() {
         <dl className="job-lines">
           <div>
             <dt>Now</dt>
-            <dd>One portal to create, approve and send customer messages across markets.</dd>
+            <dd>One portal for customer messages in every market.</dd>
           </div>
           <div>
             <dt>Also</dt>
-            <dd>Founder of four small businesses, all closed: tech, clothing, groceries, music gear.</dd>
+            <dd>Four small businesses of my own, all closed.</dd>
           </div>
         </dl>
       </Reveal>

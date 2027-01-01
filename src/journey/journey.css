@@ -83,12 +83,14 @@
 }
 
 /* --- Apps: one full-screen room each, and the next one slides over it -------- */
-.rooms { height: calc(var(--rooms) * 165svh + 100svh); }
+/* lvh: the stage also fills the strip that a phone frees when its address bar goes.
+   What must stay in sight is placed in svh. */
+.rooms { height: calc(var(--rooms) * 300svh + 100vh); height: calc(var(--rooms) * 300svh + 100lvh); }
 .apps-stage {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   overflow: clip;
 }
 /* The room is 28px taller than the screen: its round top is a lip that you see
@@ -124,13 +126,14 @@ html[data-theme='light'] .room[data-app='dialed'] { --room: #000; --ink: #f4f1ff
 /* The moment stands in the middle; its own sizes are parts of this box. */
 .moment {
   position: absolute;
-  inset: 21svh 0 27svh;
+  inset: 21svh 0 auto;
+  height: 52svh;
   container-type: size;
   pointer-events: none;
 }
 .moment img { display: block; max-width: none; }
 
-.app-copy { position: absolute; inset: 0; z-index: 3; text-align: center; }
+.app-copy { position: absolute; inset: 0 0 auto; height: 100svh; z-index: 3; text-align: center; }
 .app-name {
   display: flex;
   align-items: center;
@@ -160,13 +163,19 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 .app-late {
   position: absolute;
   inset: auto 0 0;
-  padding: 70px 22px max(26px, 4svh);
+  padding: 70px 22px 78px; /* clear of the sound and light switches */
   background: linear-gradient(transparent, var(--room) 74px);
   opacity: var(--late);
   visibility: var(--late-seen);
 }
-/* no button below the words: stay clear of the sound and light switches */
-.app-late:not(:has(.app-link, .app-status)) { padding-bottom: 76px; }
+/* the strip behind the address bar */
+.app-late::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(100lvh - 100svh);
+  background: var(--room);
+}
 .app-desc {
   margin: 0 auto;
   max-width: 46ch;
@@ -175,8 +184,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   color: color-mix(in srgb, var(--ink) 90%, transparent);
   text-wrap: pretty;
 }
-.app-link,
-.app-status {
+.app-link {
   display: inline-flex;
   align-items: center;
   min-height: 46px;
@@ -192,17 +200,18 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   text-decoration: none;
   transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.app-status { border: 1.5px solid var(--accent-app); color: var(--ink); }
+.app-mail { display: none; }
 .app-link:hover { transform: translateY(-2px) scale(1.03); }
 .app-link:active { transform: scale(0.98); }
 .apps-dock { display: none; }
 
 /* A screen that is wider than tall: words left, the moment right. */
 @media (min-aspect-ratio: 1/1) {
+  .rooms { height: calc(var(--rooms) * 210svh + 100lvh); }
   .room { --ex: 0.715; --ey: 0.48; }
-  .moment { inset: 6svh 3vw 10svh 46vw; }
+  .moment { inset: 6svh 3vw auto 46vw; height: 84svh; }
   .app-copy {
-    inset: 0 auto 0 max(40px, min(150px, 9.4vw), 50vw - 620px);
+    inset: 0 auto auto max(40px, min(150px, 9.4vw), 50vw - 620px);
     width: min(33vw, 540px);
     display: grid;
     align-content: center;
@@ -214,9 +223,12 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   .app-tag { margin: 16px 0 0; font-size: clamp(19px, 1.75vw, 27px); }
   .room-back > .wall-scrim { background: linear-gradient(90deg, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.86) 34%, transparent 54%); }
   .moment > .bar { width: min(108cqw, 150cqh); margin-left: calc(min(108cqw, 150cqh) / -2); }
-  .app-late, .app-late:not(:has(.app-link, .app-status)) { position: static; padding: 0; background: none; opacity: 1; visibility: inherit; }
+  .app-late::after { display: none; }
+  .app-late { position: static; padding: 0; background: none; opacity: 1; visibility: inherit; }
   .app-desc { margin: 14px 0 0; }
-  .app-link, .app-status { margin-top: 24px; }
+  .app-link { margin-top: 24px; }
+  /* for a computer without a mail app */
+  .app-mail { display: block; margin: 12px 0 0; font-size: 15px; color: color-mix(in srgb, var(--ink) 80%, transparent); user-select: all; }
   .apps-dock {
     position: absolute;
     z-index: 20;
@@ -526,11 +538,15 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 /* --- Fitness: the weigh-in -------------------------------------------------- */
 /* A night scene in both worlds, so its words are always light. */
 .weigh { height: 460vh; }
+@media (pointer: coarse) {
+  .weigh { height: 700vh; }
+  .gate { height: 240vh; }
+}
 .weigh-stage {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   color: #f4f1ff;
 }
 .weigh-night,
@@ -586,7 +602,7 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 .weigh-kg small { margin-left: 0.14em; font-size: 0.34em; letter-spacing: 0; color: #ffa36b; }
 .weigh-cap { text-shadow: 0 0 16px #030304, 0 0 30px #030304; }
 .weigh-cap > * { visibility: hidden; }
-.weigh-cap > [data-part='scale'] { position: absolute; left: 22px; right: 22px; bottom: max(70px, 8svh); }
+.weigh-cap > [data-part='scale'] { position: absolute; left: 22px; right: 22px; bottom: calc(max(70px, 8svh) + 100lvh - 100svh); }
 .weigh-count,
 .weigh-end {
   margin: 0;
@@ -764,13 +780,14 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   .hero-wide { padding-top: 52px; }
   .hero-line { font-size: min(5.2vw, 11vh); }
   .apps-dock { display: none; }
-  .moment { inset: 5svh 3vw 5svh 46vw; }
+  .moment { inset: 5svh 3vw auto 46vw; height: 90svh; }
   .app-copy { width: 40vw; }
   .app-copy h3 { font-size: clamp(30px, 5vw, 46px); }
   .app-icon { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 10px; }
   .app-tag { margin-top: 8px; font-size: 17px; }
   .app-desc { margin-top: 8px; font-size: 14px; line-height: 1.45; }
-  .app-link, .app-status { margin-top: 12px; }
+  .app-link { margin-top: 12px; }
+  .app-mail { display: none; }
   .note { width: 196px; height: 40px; margin: -20px 0 0 -84px; padding: 0 11px; font-size: 12.5px; border-radius: 13px; }
   .note i { width: 17px; height: 17px; border-radius: 6px; }
   .job-size strong { font-size: 64px; }

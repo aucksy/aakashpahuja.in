@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { audio } from '@/audio/AudioEngine';
+import { isTouch } from '@/lib/env';
 import { setNight } from '../night';
+import { follow } from '../follow';
 
 // The weigh-in: 2,691,645 kg shown as ONE thing, a Moon rocket full of fuel.
 // A loaded barbell goes up in reps, and lights up the rocket on its launch pad. When it is
@@ -93,6 +95,9 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     let upFrom = 0;
     let upTo = 0;
     let last = -1;
+    let shown = 0; // the place in the story that is painted
+    let painted = -1;
+    const touch = isTouch();
     let raf = 0;
     let near = false;
     let loaded = false;
@@ -205,12 +210,16 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     let then = 0;
     const tick = (now: number) => {
       raf = near ? requestAnimationFrame(tick) : 0;
-      const dt = Math.min(0.05, (now - then) / 1000);
+      const ms = now - then;
+      const dt = Math.min(0.05, ms / 1000);
       then = now;
       const r = el.getBoundingClientRect();
-      const p = clamp(-r.top / Math.max(1, r.height - H));
-      if (r.top !== last) {
+      const goal = clamp(-r.top / Math.max(1, r.height - H));
+      shown = touch ? follow(shown, goal, ms, 0.2, 0.7) : goal;
+      const p = shown;
+      if (r.top !== last || p !== painted) {
         last = r.top;
+        painted = p;
         paint(p, r.top, r.bottom);
       }
       // The engines: shake, sparks and a low rumble, alive even when you stop.
@@ -288,11 +297,11 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
               <p className="weigh-count">
                 <span data-part="count">0%</span> of a Moon rocket lifted
               </p>
-              <p className="weigh-note">NASA&rsquo;s new Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
+              <p className="weigh-note">With its fuel, it weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
             </div>
             <div data-part="end">
               <p className="weigh-end">In the gym, I have lifted a Moon rocket.</p>
-              <p className="weigh-note">The whole rocket, with all its fuel. And {OVER_T} tonnes more.</p>
+              <p className="weigh-note">And {OVER_T} tonnes more.</p>
             </div>
           </div>
         </div>

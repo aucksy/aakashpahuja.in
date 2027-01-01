@@ -109,7 +109,7 @@ export default function Hero() {
             textShadow: '0 1px 30px rgba(5,6,11,0.4)',
           }}
         >
-          I build and ship digital experiences end-to-end — and I sweat the last 2% most people never notice.{' '}
+          I sweat the last 2% that nobody notices.{' '}
           <span style={{ color: 'var(--ink)' }}>Users feel it anyway.</span>
         </p>
       </Reveal>

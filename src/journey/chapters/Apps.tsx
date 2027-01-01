@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
-import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useAnimationFrame, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { useExperience } from '@/store/useExperience';
-import { APPS, type AppEntry } from '../apps';
+import { isTouch } from '@/lib/env';
+import { APPS, MAIL, type AppEntry } from '../apps';
 import { setNight } from '../night';
+import { follow } from '../follow';
 import type { MomentProps } from '../stage/moments/kit';
 import MettleUpMoment from '../stage/moments/MettleUp';
 import DialedMoment from '../stage/moments/Dialed';
@@ -27,8 +29,10 @@ const MOMENTS: Record<AppEntry['moment'], ComponentType<MomentProps>> = {
 };
 
 const N = APPS.length;
-const SLIDE = 0.17; // part of a room's scroll in which the next one slides over it
-const PLAY = 0.78; // the moment is over here, then it rests
+// A room is 300svh of scroll on a phone: a third of it slides the next card up,
+// so the card moves exactly as fast as the finger.
+const SLIDE = 1 / 3;
+const PLAY = 0.62; // the moment is over here, then it rests
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -45,21 +49,21 @@ function Copy({ app, t }: { app: AppEntry; t: MotionValue<number> }) {
       <p className="app-tag">{app.tag}</p>
       <motion.div className="app-late" style={{ '--late': late, '--late-seen': lateSeen } as never}>
         <p className="app-desc">{app.desc}</p>
-        {app.status && <p className="app-status">{app.status}</p>}
         {app.link && (
-          <a className="app-link" href={app.link.href} target="_blank" rel="noreferrer">
+          <a className="app-link" href={app.link.href} target={app.link.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
             {app.link.label}
           </a>
         )}
+        {app.link?.href.startsWith('mailto') && <p className="app-mail">{MAIL}</p>}
       </motion.div>
     </div>
   );
 }
 
-function Room({ app, index, pos, active }: { app: AppEntry; index: number; pos: MotionValue<number>; active: boolean }) {
+function Room({ app, index, pos, play, active }: { app: AppEntry; index: number; pos: MotionValue<number>; play: MotionValue<number>; active: boolean }) {
   const last = index === N - 1;
   const u = useTransform(pos, (v) => v - index);
-  const t = useTransform(u, (v) => clamp01(v / PLAY));
+  const t = useTransform(play, (v) => clamp01((v - index) / PLAY));
   const y = useTransform(u, (v) => (index === 0 ? '0%' : `${(1 - clamp01((v + SLIDE) / SLIDE)) * 101}%`));
   const under = useTransform(u, (v) => (last ? 0 : clamp01((v - 1 + SLIDE) / SLIDE)));
   const scale = useTransform(under, (v) => 1 - v * 0.09);
@@ -81,8 +85,28 @@ function Room({ app, index, pos, active }: { app: AppEntry; index: number; pos: 
 function Stage() {
   const ref = useRef<HTMLDivElement>(null);
   const near = useInView(ref, { margin: '120% 0px', once: true });
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const pos = useTransform(scrollYProgress, (v) => v * N);
+  // Measured against the stage and not the window: a phone's window grows and
+  // shrinks with its address bar, and the scene must not jump when it does.
+  const ratio = useRef(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      ratio.current = el.offsetHeight / (el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
+  const pos = useTransform(scrollYProgress, (v) => Math.min(N, v * ratio.current * N));
+  // The scenes play at a calm speed, also after a hard flick.
+  const calm = useMotionValue(0);
+  const touch = isTouch();
+  useAnimationFrame((_, dt) => {
+    if (touch) calm.set(follow(calm.get(), pos.get(), dt, 0.5, 1.3));
+  });
   const [active, setActive] = useState(0);
   useMotionValueEvent(pos, 'change', (v) => setActive(Math.max(0, Math.min(N - 1, Math.floor(v + SLIDE / 2)))));
 
@@ -96,14 +120,14 @@ function Stage() {
     const el = ref.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * (i + PLAY)) / N, behavior: 'smooth' });
+    window.scrollTo({ top: top + ((el.offsetHeight / ratio.current) * (i + PLAY)) / N, behavior: 'smooth' });
   };
 
   return (
     <div ref={ref} className="bleed rooms" style={{ '--rooms': N } as CSSProperties}>
       <div className="apps-stage">
         {/* the pictures of a room load before it comes */}
-        {near && APPS.map((a, i) => <Room key={a.name} app={a} index={i} pos={pos} active={i === active} />)}
+        {near && APPS.map((a, i) => <Room key={a.name} app={a} index={i} pos={pos} play={touch ? calm : pos} active={i === active} />)}
         <nav className="apps-dock" aria-label="Apps">
           {APPS.map((a, i) => (
             <button key={a.name} type="button" onClick={() => go(i)} aria-label={`Show ${a.name}`} aria-current={i === active} style={{ '--accent-app': a.accent } as CSSProperties}>

@@ -28,8 +28,8 @@ const bodyStyle: CSSProperties = {
 const strongStyle: CSSProperties = { color: 'var(--ink)', fontWeight: 600 };
 
 const STATS = [
-  { n: '9+', label: 'years @ Amex across product, UAT and customer service' },
-  { n: '6', label: 'apps built & shipped solo' },
+  { n: '9+', label: 'years at Amex' },
+  { n: '6', label: 'apps built solo' },
   { n: '0', label: 'templates used' },
   { n: '∞', label: 'black coffee' },
 ] as const;
@@ -84,13 +84,7 @@ export default function About() {
               Obsessed with how it works — <span style={feelStyle}>and how it feels.</span>
             </h2>
             <p style={bodyStyle}>
-              I'm a <strong style={strongStyle}>vibe coder at heart</strong> — I love building flawless, delightful digital experiences
-              anywhere a human meets a screen. By day I do product management at American Express; by night I design, code and ship my
-              own apps — every flow, every empty state, every haptic. Nights and weekends, purely for the love of the craft.
-            </p>
-            <p style={bodyStyle}>
-              Deeply caring about the <strong style={strongStyle}>end user</strong> isn't a line on my resume. It's why everything I
-              ship has an undo, a dark mode, and copy written for the person having a bad day.
+              <strong style={strongStyle}>Products at American Express by day.</strong> My own apps by night.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
               {STATS.map((s) => (

@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Chapter from '../Chapter';
-import { Kicker, Reveal, h2Style, leadStyle } from '../ui';
+import { Kicker, Reveal, h2Style } from '../ui';
 import { useStacked } from '@/lib/useStacked';
 import { useExperience } from '@/store/useExperience';
 
@@ -90,11 +90,6 @@ export default function Gaming() {
       </Kicker>
       <Reveal>
         <h2 style={{ ...h2Style, maxWidth: '18ch' }}>Worlds the road passes through.</h2>
-      </Reveal>
-      <Reveal delay={0.05}>
-        <p style={leadStyle}>
-          The stories I keep returning to — for the direction, the combat, the myth. Four portals along the way.
-        </p>
       </Reveal>
       {stacked ? (
         <div className="bleed portal-stack">

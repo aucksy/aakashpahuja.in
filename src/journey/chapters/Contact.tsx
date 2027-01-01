@@ -68,7 +68,7 @@ export default function Contact() {
 
         <Reveal delay={0.4} margin={NEAR}>
           <div style={{ marginTop: 64, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--dim)' }}>
-            Aakash Pahuja · Work earns the meeting · Play earns the memory
+            Aakash Pahuja
           </div>
         </Reveal>
       </div>

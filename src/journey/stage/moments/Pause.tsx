@@ -28,7 +28,7 @@ export default function PauseMoment({ t, live, screens }: MomentProps) {
             <em data-live={live} />
           </motion.i>
           <strong>Pause</strong>
-          <p>You scrolled for 10 minutes. Do you want to go on?</p>
+          <p>You scrolled for 10 minutes. Go on?</p>
         </motion.div>
       </motion.div>
       <Phones t={t} screens={screens} from={0.72} />

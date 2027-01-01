@@ -106,7 +106,7 @@ export default function Guitar() {
       </Reveal>
       <Reveal delay={0.05}>
         <p style={{ ...leadStyle, marginBottom: 26 }}>
-          {isTouch() ? 'Touch' : 'Hover'} the strings to strum them — they ride the track you're hearing. Covers and originals live on Instagram.
+          {isTouch() ? 'Touch' : 'Hover'} the strings to play them.
         </p>
       </Reveal>
 

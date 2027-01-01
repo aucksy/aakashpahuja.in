@@ -84,7 +84,9 @@ export default function DialedWall({ live, onFace, zoom }: { live: boolean; onFa
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const at = getComputedStyle(canvas);
       ex = W * (parseFloat(at.getPropertyValue('--ex')) || 0.5);
-      ey = H * (parseFloat(at.getPropertyValue('--ey')) || 0.5);
+      // the words stand in the small screen (address bar shown), the wall fills the large one
+      const small = canvas.closest('.room-in')?.querySelector<HTMLElement>('.app-copy')?.offsetHeight ?? H;
+      ey = small * (parseFloat(at.getPropertyValue('--ey')) || 0.5);
       const now = (W * 0.68) / (H * 0.5);
       if (Math.abs(now / shape - 1) > 0.15) {
         shape = now;
