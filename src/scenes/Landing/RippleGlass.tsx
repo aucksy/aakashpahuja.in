@@ -41,6 +41,12 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
   const probe = useRef({ warmMs: 0, sampleMs: 0, samples: [] as number[], active: true });
 
   const scene = useMemo(() => new SceneBeneath(), []);
+  const gone = useExperience((st) => st.phase === 'world');
+  useEffect(() => {
+    if (!gone) return;
+    const id = window.setTimeout(() => scene.release(), PASS_THROUGH_MS);
+    return () => window.clearTimeout(id);
+  }, [gone, scene]);
   const texture = useMemo(() => {
     const t = new THREE.CanvasTexture(scene.canvas);
     t.flipY = false; // scene canvas is y-down, top-left origin — matches v_uv
@@ -116,10 +122,8 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     lockWall: 0,
     phrase: LOAD_DURATION,
     beatCount: 0, // beats since the lock — 1..3 get the emphasized count-in
-    worldAt: 0, // when the world opened (ms)
     prevT: performance.now(),
     ticks: 0, // fraction of a 1/60s tick carried to the next frame
-    released: false,
   });
 
   // Pointer / touch → decaying wave sources (§16.1). Ported from canonical onMove.
@@ -301,20 +305,10 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     }
     loadSignal.overall = bands.overall;
 
-    // --- passing through the glass: the picture itself never fades here. The
-    // `.glass-stage` wrapper flies past the viewer in CSS (index.css), which the
-    // compositor runs even while React is busy mounting the journey. Keep
-    // painting until it has gone, then stop for good.
-    if (st.phase === 'world') {
-      if (!s.worldAt) s.worldAt = now;
-      if (now - s.worldAt > PASS_THROUGH_MS) {
-        if (!s.released) {
-          s.released = true;
-          scene.release();
-        }
-        return;
-      }
-    }
+    // At `world` this loop stops: the last picture stays on the canvas and the
+    // `.glass-stage` wrapper flies it past the viewer in CSS (index.css). Painting
+    // the glass AND starting the world together froze slow GPUs for over a second.
+    if (st.phase === 'world') return;
 
     // --- scheduled beat clock: did the playhead cross a grid beat this frame? ---
     // (sample-clock accurate + volume-independent — the analyser taps pre-gain,
@@ -558,8 +552,7 @@ export default function RippleGlass() {
   // `lite` also drops the post chain. Frozen once the visitor enters.
   const [tier, setTier] = useState<GlassTier>(() => glassTier());
   const onDegrade = useCallback((steps: number) => setTier(degradeTier(steps)), []);
-  // Once the glass has dissolved nothing on this canvas is visible again, so stop
-  // its frame loop: the journey gets the whole frame budget.
+  // Once the glass has flown past, nothing on this canvas is visible again.
   const [asleep, setAsleep] = useState(false);
   useEffect(() => {
     if (!world) return;
@@ -587,7 +580,7 @@ export default function RippleGlass() {
       // Measure layout size, not the transformed box: the fly-through scales this
       // canvas, and a re-measure would reallocate the buffer mid-flight.
       resize={{ scroll: false, offsetSize: true }}
-      frameloop={asleep ? 'never' : 'always'}
+      frameloop={world ? 'never' : 'always'}
       camera={{ position: [0, 0, 1], near: 0.1, far: 10 }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x05060b, 1);

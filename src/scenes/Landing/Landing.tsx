@@ -52,6 +52,15 @@ export default function Landing() {
     };
   }, [phase]);
 
+  // Have the title fonts ready before the world opens, or the big opening line
+  // lands in a fallback font and jumps when the real one arrives.
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    for (const f of ['700 90px "Clash Display"', '600 50px "Clash Display"', 'italic 400 90px "Instrument Serif"', '400 20px "Satoshi"', '500 20px "Satoshi"', '700 20px "Satoshi"']) {
+      void document.fonts.load(f).catch(() => undefined);
+    }
+  }, [phase]);
+
   // Warm the track bytes so the Enter gesture has near-zero latency (§11, §21).
   useEffect(() => {
     void audio.preload();

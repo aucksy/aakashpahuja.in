@@ -85,6 +85,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     const art: (ReturnType<typeof mips> | null)[] = [...ACTS, ROCKET].map(() => null);
     let W = 0;
     let H = 0;
+    let room = 0; // width the finished picture may use: clear of the chapter rail
     let dpr = 1;
     let last = -1;
     let raf = 0;
@@ -95,6 +96,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       dpr = Math.min(1.5, window.devicePixelRatio || 1);
       W = canvas.clientWidth;
       H = canvas.clientHeight;
+      room = W > 1180 ? W - 300 : W * 0.94;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       last = -1;
@@ -117,14 +119,14 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       let cols = 1;
       let size = 0;
       for (let c = 1; c <= whole; c++) {
-        const s = Math.min((W * 0.94) / (c * cell), (H * 0.96) / (Math.ceil(whole / c) * a.gap));
+        const s = Math.min(room / (c * cell), (H * 0.87) / (Math.ceil(whole / c) * a.gap));
         if (s > size) {
           size = s;
           cols = c;
         }
       }
       const rows = Math.ceil(whole / cols);
-      const close = Math.min(H * 0.94, (W * 0.86) / ratio);
+      const close = Math.min(H * 0.86, (W * 0.86) / ratio);
       const pull = ease(clamp((t - 0.14) / 0.6));
       const h = close * Math.pow(size / close, pull);
       const w = h * ratio;
@@ -175,11 +177,18 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       const fill = ROCKET_PART * ease(clamp((t - 0.18) / 0.55));
       if (!m) return fill;
       const ratio = m[0].width / m[0].height;
-      const w = Math.min(W * 0.94, H * 0.92 * ratio);
+      // On a tall screen it stands on its engines, as on the launch pad.
+      const tall = H > W;
+      const L = tall ? H * 0.86 : room;
+      const A = tall ? W : H;
+      const w = Math.min(L, A * 0.92 * ratio);
       const h = w / ratio;
       const enter = ease(clamp(t / 0.18));
-      const x = (W - w) / 2 - (1 - enter) * W * 0.6;
-      const y = (H - h) / 2;
+      const x = -w / 2 - (1 - enter) * L * 0.6;
+      const y = -h / 2;
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      if (tall) ctx.rotate(-Math.PI / 2);
       const sprite = pick(m, w * dpr);
       ctx.globalAlpha = 0.22 * enter;
       ctx.drawImage(sprite, x, y, w, h);
@@ -193,6 +202,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       g.addColorStop(1, 'rgba(255,190,120,0)');
       ctx.fillStyle = g;
       ctx.fillRect(gx - 1, y - h * 0.35, 2, h * 1.7);
+      ctx.restore();
       ctx.globalAlpha = 1;
       return fill;
     };

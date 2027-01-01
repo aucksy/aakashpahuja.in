@@ -24,7 +24,7 @@
   max-width: 10.4em;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(42px, min(8.4vw, 14.6vh), 148px);
+  font-size: clamp(42px, min(8.2vw, 13vh), 148px);
   line-height: 0.98;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -196,7 +196,7 @@ html[data-theme='light'] .app-tag {
   border-radius: 14px;
   background: transparent;
   cursor: pointer;
-  opacity: 0.5;
+  opacity: 0.72;
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.35s;
 }
 .apps-dock img { width: 38px; height: 38px; border-radius: 10px; }
@@ -336,12 +336,14 @@ html[data-theme='light'] .app-tag {
 /* Stacked apps: phones and reduced motion */
 .stacked-app {
   position: relative;
-  padding: 12vh 0 6vh;
+  margin: 0 calc(50% - 50vw);
+  padding: 12vh calc(50vw - 50%) 6vh;
+  overflow-x: clip;
 }
 .stacked-app::before {
   content: '';
   position: absolute;
-  inset: 30% -22px 0;
+  inset: 30% 0 0;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-app) 34%, transparent), transparent);
 }
 .stacked-app > * { position: relative; }
@@ -396,6 +398,8 @@ html[data-theme='light'] .app-tag {
   min-height: 0;
   width: 100%;
   margin: clamp(8px, 2vh, 20px) 0;
+  mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
 }
 .weigh-cap { min-height: 5.6em; padding: 0 22px; }
 .weigh-count {

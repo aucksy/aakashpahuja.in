@@ -41,7 +41,7 @@ export default function Contact() {
   );
   return (
     <Chapter id="contact" label="Contact">
-      <div style={{ textAlign: 'center', maxWidth: 820, margin: '0 auto' }}>
+      <div style={{ textAlign: 'center', maxWidth: 972, margin: '0 auto' }}>
         <Reveal margin={NEAR}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 22 }}>
             {isMobile ? 'Arrival' : '08 · Arrival'}
