@@ -60,6 +60,9 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     let seen = false;
     let reel = 0; // touch: the reel on show
     let entered = false;
+    let touching = false;
+    let rest = 0; // seconds without a finger and without movement
+    let lastTop = 0;
 
     const pluck = (i: number, at: number, power: number, now = performance.now()) => {
       const s = wave[i];
@@ -143,6 +146,14 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
             entered = false;
           } else if (bottom < 0) reel = LAST;
           if (top < H * 0.45) entered = true;
+          // left a little out of place by a small swipe: it slides back
+          rest = touching || Math.abs(top - lastTop) > 0.5 ? 0 : rest + dt;
+          lastTop = top;
+          const gap = top > 0 ? top : Math.min(0, bottom - H);
+          if (rest > 0.14 && Math.abs(gap) > 2 && Math.abs(gap) < H * 0.14) {
+            rest = -1;
+            window.scrollTo({ top: window.scrollY + gap, behavior: 'smooth' });
+          }
           shown = follow(shown, entered ? REELS[reel].from + ARRIVE : 0, dt * 1000, 0.8, 9);
         } else shown = follow(shown, p, dt * 1000, 0.26, 0.75);
         let on = 0;
@@ -219,6 +230,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
       sy = f.clientY;
       at = e.timeStamp;
       turned = false;
+      touching = true;
       swipe = e.touches.length === 1 && docked() ? 'new' : 'page';
     };
     const onTouch = (e: TouchEvent) => {
@@ -240,6 +252,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
       const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
       if (swipe === 'reels' && !turned && Math.abs(dy) > 16 && e.timeStamp - at < 220) turn(dy < 0 ? 1 : -1);
       swipe = 'page';
+      touching = e.touches.length > 0;
     };
     const onFocus = (e: FocusEvent) => {
       const n = cards.findIndex((c) => c.hit === e.target);
@@ -250,6 +263,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     stage.addEventListener('touchstart', onStart, { passive: true });
     stage.addEventListener('touchmove', onTouch, { passive: false });
     stage.addEventListener('touchend', onEnd, { passive: true });
+    stage.addEventListener('touchcancel', onEnd, { passive: true });
     stage.addEventListener('focusin', onFocus);
     return () => {
       stop();
@@ -259,6 +273,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
       stage.removeEventListener('touchstart', onStart);
       stage.removeEventListener('touchmove', onTouch);
       stage.removeEventListener('touchend', onEnd);
+      stage.removeEventListener('touchcancel', onEnd);
       stage.removeEventListener('focusin', onFocus);
     };
   }, [still]);
