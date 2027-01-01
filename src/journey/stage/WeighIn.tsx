@@ -159,7 +159,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
 
     const paint = (p: number, top: number, bottom: number) => {
       // Night falls as the stage arrives and lifts as it leaves.
-      const dark = Math.min(smooth(1 - top / (H * 0.6)), smooth((bottom - H * 0.4) / (H * 0.6)));
+      const dark = Math.min(smooth(1 - top / (H * 0.6)), smooth((bottom - H * 0.66) / (H * 0.34)));
       hold = top > 0 ? -Math.min(top, H) : Math.min(H, Math.max(0, H - bottom));
       night.style.opacity = dark.toFixed(3);
 
