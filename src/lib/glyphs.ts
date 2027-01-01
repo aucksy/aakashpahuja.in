@@ -21,7 +21,10 @@ export type GlyphType =
   | 'guitar'
   | 'sneaker'
   | 'laptop'
-  | 'mug';
+  | 'mug'
+  | 'watch'
+  | 'rocket'
+  | 'vinyl';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -264,6 +267,36 @@ export function drawGlyph(
     ctx.quadraticCurveTo(a * 0.14, -a * 0.42, a * 0.08, -a * 0.5);
     ctx.stroke();
     ctx.restore();
+  } else if (type === 'watch') {
+    R(-a * 0.15, -a * 0.46, a * 0.3, a * 0.92, a * 0.08);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, a * 0.3, 0, 6.28);
+    ctx.fill();
+    R(a * 0.28, -a * 0.05, a * 0.08, a * 0.1, a * 0.02);
+    ctx.fill();
+  } else if (type === 'rocket') {
+    ctx.save();
+    ctx.rotate(0.5);
+    ctx.beginPath();
+    ctx.moveTo(0, -a * 0.48);
+    ctx.bezierCurveTo(a * 0.24, -a * 0.26, a * 0.2, a * 0.06, a * 0.13, a * 0.26);
+    ctx.lineTo(-a * 0.13, a * 0.26);
+    ctx.bezierCurveTo(-a * 0.2, a * 0.06, -a * 0.24, -a * 0.26, 0, -a * 0.48);
+    ctx.fill();
+    [-1, 1].forEach((g) => {
+      ctx.beginPath();
+      ctx.moveTo(g * a * 0.14, 0);
+      ctx.quadraticCurveTo(g * a * 0.34, a * 0.14, g * a * 0.3, a * 0.38);
+      ctx.lineTo(g * a * 0.1, a * 0.22);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.restore();
+  } else if (type === 'vinyl') {
+    ctx.beginPath();
+    ctx.arc(0, 0, a * 0.41, 0, 6.28);
+    ctx.fill();
   } else {
     ctx.beginPath();
     ctx.arc(0, 0, a * 0.3, 0, 6.28);

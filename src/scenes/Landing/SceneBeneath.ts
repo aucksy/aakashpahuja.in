@@ -18,6 +18,8 @@
 import { createHiddenObjects, stepObjects, type HiddenObject } from '@/lib/objects';
 import { drawWeighty, drawGlyph } from '@/lib/glyphs';
 import { DARK, LIGHT, lerpPalette, type Palette } from '@/theme/palettes';
+import { drawSkin, drawCrumb, CRUMBS, type Crumb } from '@/lib/glyphSkins';
+import { danceSize, danceSpots, isPortrait, type Spot } from './danceLayout';
 import { rgbToCss, rgbToHex, mixHex } from '@/lib/color';
 
 export interface Bands {
@@ -49,9 +51,22 @@ interface DanceState {
   cf: number; // colour-fade 0→1
   pop: number;
   big: boolean;
-  ang: number;
+  hit: number; // 1 on a beat, fades: shows the beat picture and the tilt
+  side: number; // the way it leans, left and right in turn
   ph: number;
   spin: number;
+}
+
+/** A note, a heart, a star... that an object throws when it jumps. */
+interface Flying {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  turn: number;
+  life: number;
+  kind: Crumb;
+  col: string;
 }
 
 interface Spark {
@@ -95,8 +110,9 @@ export class SceneBeneath {
   private ctx: CanvasRenderingContext2D;
   readonly objects: HiddenObject[] = createHiddenObjects();
   private dance: DanceState[];
-  // Deterministic blue-noise scatter (0..1 fractions) for the PHONE layout.
-  private readonly scatter: [number, number][];
+  private spots: Spot[] = [];
+  private flying: Flying[] = [];
+  private beats = 0;
   private sparks: Spark[] = [];
   private danceInit = false;
   /** 1 = hold dead-still (gather + count-in beats 1–3, so the beat jumps are the
@@ -121,55 +137,12 @@ export class SceneBeneath {
       cf: 0,
       pop: 0,
       big: o.scl >= 1.0,
-      ang: (i / this.objects.length) * Math.PI * 2 + (i % 2 ? 0.22 : -0.22),
+      hit: 0,
+      side: i % 2 ? 1 : -1,
       ph: o.ph,
       spin: o.spin,
     }));
-    this.scatter = this.buildScatter(this.objects.length);
     this.resize(1280, 720);
-  }
-
-  /**
-   * A deterministic BLUE-NOISE scatter (Mitchell best-candidate sampling) for the
-   * phone layout: objects alternate between a band ABOVE and a band BELOW the
-   * centre waveform, and within each band each point is chosen as the farthest of
-   * 40 random darts from every prior point — a random, hand-placed look with no
-   * straight rows and no overlaps (§ user). Returns 0..1 canvas fractions.
-   */
-  private buildScatter(n: number): [number, number][] {
-    let s = 0x9e3779b9 >>> 0;
-    const rnd = () => {
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-    const zones = [
-      { x0: 0.08, x1: 0.92, y0: 0.05, y1: 0.28 }, // above the waveform
-      { x0: 0.08, x1: 0.92, y0: 0.72, y1: 0.95 }, // below the waveform
-    ];
-    const ar = 2.0; // phone height/width — weight y so spacing is visual, not fractional
-    const pts: [number, number][] = [];
-    for (let i = 0; i < n; i++) {
-      const z = zones[i % 2];
-      let best: [number, number] = [z.x0, z.y0];
-      let bestD = -1;
-      for (let a = 0; a < 40; a++) {
-        const x = z.x0 + rnd() * (z.x1 - z.x0);
-        const y = z.y0 + rnd() * (z.y1 - z.y0);
-        let near = Infinity;
-        for (let j = 0; j < pts.length; j++) {
-          const dx = x - pts[j][0];
-          const dy = (y - pts[j][1]) * ar;
-          const d = dx * dx + dy * dy;
-          if (d < near) near = d;
-        }
-        if (near > bestD) {
-          bestD = near;
-          best = [x, y];
-        }
-      }
-      pts.push(best);
-    }
-    return pts;
   }
 
   resize(viewW: number, viewH: number): void {
@@ -177,6 +150,11 @@ export class SceneBeneath {
     this.sh = Math.max(2, Math.round((this.sw * viewH) / Math.max(1, viewW)));
     this.canvas.width = this.sw;
     this.canvas.height = this.sh;
+    this.spots = danceSpots(
+      this.objects.map((o, i) => ({ big: this.dance[i].big, hx: o.hx, hy: o.hy })),
+      this.sw,
+      this.sh,
+    );
     this.release(); // sprites are baked for one canvas size
   }
 
@@ -194,6 +172,7 @@ export class SceneBeneath {
       this.danceInit = false;
       this.calm = 1;
       this.sparks.length = 0;
+      this.flying.length = 0;
       for (let n = 0; n < steps; n++) {
         stepObjects(this.objects, 1 / 60, time, s.ptr, s.ptrOn, s.reduced);
       }
@@ -214,7 +193,7 @@ export class SceneBeneath {
 
   /** Glyph size the dance sprites are baked at (they are scaled when stamped). */
   private danceRef(big: boolean): number {
-    return Math.min(this.sw, this.sh) * (big ? 0.075 : 0.05) * 1.25;
+    return Math.min(this.sw, this.sh) * danceSize(big, isPortrait(this.sw, this.sh)) * 1.25;
   }
 
   private danceSprite(type: string, big: boolean, col: string, glow: string, level: number): Sprite {
@@ -233,10 +212,22 @@ export class SceneBeneath {
     return sp;
   }
 
+  /** The coloured coat with its details; a second one for the beat. */
+  private skinSprite(type: HiddenObject['type'], big: boolean, col: string, hit: boolean): Sprite {
+    const key = `k|${type}|${col}|${hit ? 1 : 0}`;
+    let sp = this.sprites.get(key);
+    if (!sp) {
+      const size = this.danceRef(big);
+      sp = makeSprite(size * 0.78, (c) => drawSkin(c, type, size, col, hit));
+      this.sprites.set(key, sp);
+    }
+    return sp;
+  }
+
   /** Bake one dance sprite per idle frame, so Enter never pays for them all. */
   private warmDanceSprites(themeMix: number): void {
     const n = this.objects.length;
-    const total = n * (GLOW_MAX + 1);
+    const total = n * (GLOW_MAX + 2);
     if (this.warmIndex >= total || (themeMix > 0 && themeMix < 1)) return;
     const i = this.warmIndex++;
     const o = this.objects[i % n];
@@ -244,9 +235,12 @@ export class SceneBeneath {
     const level = Math.floor(i / n);
     if (level === 0) {
       for (const l of [1, 2]) this.danceSprite(o.type, big, MONO, MONO_GLOW, l);
+    } else if (level === 1) {
+      const accent = mixHex(o.neon, o.candy, themeMix);
+      for (const hit of [false, true]) this.skinSprite(o.type, big, accent, hit);
     } else {
       const accent = mixHex(o.neon, o.candy, themeMix);
-      this.danceSprite(o.type, big, accent, accent, level);
+      this.danceSprite(o.type, big, accent, accent, level - 1);
     }
   }
 
@@ -333,6 +327,7 @@ export class SceneBeneath {
     const base = Math.min(sw, sh);
     const { bass, treble, overall, beat } = s.bands;
     const burst = s.burst;
+    const portrait = isPortrait(sw, sh);
 
     // Seed dance positions from the objects' current idle spots (continuity).
     if (!this.danceInit) {
@@ -357,26 +352,17 @@ export class SceneBeneath {
       // `live` gates ALL continuous motion (ring breathing, bob, spin, FFT
       // scale) — 0 during gather/count-in so the beat jumps are the only move.
       const live = 1 - this.calm;
-      const portrait = this.sh > this.sw * 1.1;
+      // Its own place (danceLayout): clear of the others even at the top of a jump.
+      const spot = this.spots[i];
       let tx: number;
       let ty: number;
       if (portrait) {
-        // PHONE (§ user): a ring can't fit around the big centre waveform on a
-        // narrow screen. Use the precomputed BLUE-NOISE scatter (buildScatter) —
-        // two bands above/below the waveform, positions thrown so they read as
-        // random with no straight rows and no overlaps. The burst blows them to
-        // the vertical edges. Geometry only: onBeat, the count-in and the gather
-        // spring (k/damp) are untouched — the sync + re-arrange speed hold.
-        const p = this.scatter[i];
-        const bx = this.sw * p[0];
-        const by = this.sh * p[1];
-        tx = CX + (bx - CX) * (1 + burst * 0.9);
-        ty = CY + (by - CY) * (1 + burst * 2.0);
+        tx = CX + spot.x * (1 + burst * 0.9);
+        ty = CY + spot.y * (1 + burst * 2.0);
       } else {
-        const ringR = (d.big ? 0.26 : 0.36) * (1 + burst * 3.4);
-        const rr = base * ringR * (0.9 + 0.1 * Math.sin(time * 0.5 + d.ph) * live);
-        tx = CX + Math.cos(d.ang) * rr * 1.12;
-        ty = CY + Math.sin(d.ang) * rr;
+        const wide = (1 + burst * 3.4) * (1 + 0.04 * Math.sin(time * 0.5 + d.ph) * live);
+        tx = CX + spot.x * wide;
+        ty = CY + spot.y * wide;
       }
       // Fast, hard-damped spring while gathering: formation completes in ~0.55s
       // and the ringing dies, leaving a true dead-still hold before beat 1.
@@ -400,19 +386,20 @@ export class SceneBeneath {
         }
         d.cf += (1 - d.cf) * 0.08;
         d.pop *= 0.9;
+        d.hit *= 0.94;
         o.rot += (d.spin * 0.02 + band * 0.03) * live;
       }
 
       const bob = Math.sin(time * (d.big ? 2.2 : 3.4) + d.ph) * base * 0.012 * (0.5 + overall) * live;
       const size =
         base *
-        (d.big ? 0.075 : 0.05) *
+        danceSize(d.big, portrait) *
         (1 + band * 0.5 * (0.25 + 0.75 * live) + d.pop * 0.45 + burst * 1.6);
       const accent = mixHex(o.neon, o.candy, sweepStep(s.themeMix));
 
       ctx.save();
       ctx.translate(d.dx, d.dy + bob);
-      ctx.rotate(o.rot * 0.15);
+      ctx.rotate(o.rot * 0.15 + d.side * d.hit * 0.2);
       // Squash & stretch on the pop — the jump reads as a real bounce.
       if (d.pop > 0.02) ctx.scale(1 - d.pop * 0.08, 1 + d.pop * 0.2);
       const k2 = size / this.danceRef(d.big);
@@ -428,8 +415,13 @@ export class SceneBeneath {
       stamp(MONO, MONO_GLOW, 6, 1 - d.cf * 0.9);
       // Colour layer, glowing on the beat
       stamp(accent, accent, 12 + band * 22 + d.pop * 18, d.cf);
+      const skin = this.skinSprite(o.type, d.big, accent, d.hit > 0.45);
+      const h = skin.half * k2;
+      ctx.drawImage(skin.canvas, -h, -h, h * 2, h * 2);
       ctx.restore();
     }
+
+    this.updateFlying(steps, base);
 
     this.updateSparks(steps, base);
   }
@@ -446,6 +438,7 @@ export class SceneBeneath {
         d.pop = Math.min(1.6, d.pop + 0.95);
       }
     }
+    this.trick(base, themeMix, strong);
     const nSparks = strong ? 20 : 12;
     for (let i = 0; i < nSparks; i++) {
       const a = Math.random() * 6.28;
@@ -459,6 +452,62 @@ export class SceneBeneath {
         life: 1,
         col: mixHex(o.neon, o.candy, sweepStep(themeMix)),
       });
+    }
+  }
+
+  /** The little extra on a beat: everyone leans the other way, shows its beat picture
+   *  and throws something. Looks only; the jump itself is in onBeat. */
+  private trick(base: number, themeMix: number, strong: boolean): void {
+    this.beats++;
+    this.dance.forEach((d, i) => {
+      if (d.hit < 0.5) d.side = -d.side;
+      d.hit = 1;
+      if (this.flying.length > 44 || !(strong || (i + this.beats) % 3 === 0)) return;
+      const o = this.objects[i];
+      const away = (Math.random() - 0.5) * 1.7;
+      const v = base * (0.007 + Math.random() * 0.004);
+      this.flying.push({
+        x: d.dx,
+        y: d.dy - base * 0.03,
+        vx: Math.sin(away) * v,
+        vy: -Math.cos(away) * v,
+        turn: away,
+        life: 1,
+        kind: CRUMBS[o.type],
+        col: mixHex(mixHex(o.neon, o.candy, sweepStep(themeMix)), '#ffffff', 0.35),
+      });
+    });
+  }
+
+  private updateFlying(steps: number, base: number): void {
+    const { ctx } = this;
+    const R = base * 0.018;
+    for (let i = this.flying.length - 1; i >= 0; i--) {
+      const f = this.flying[i];
+      for (let n = 0; n < steps; n++) {
+        f.x += f.vx;
+        f.y += f.vy;
+        f.vx *= 0.97;
+        f.vy = f.vy * 0.97 + base * 0.00012;
+        f.life -= 0.022;
+      }
+      if (f.life <= 0) {
+        this.flying.splice(i, 1);
+        continue;
+      }
+      const key = `f|${f.kind}|${f.col}`;
+      let sp = this.sprites.get(key);
+      if (!sp) {
+        sp = makeSprite(R * 1.6, (c) => drawCrumb(c, f.kind, R, f.col));
+        this.sprites.set(key, sp);
+      }
+      const h = sp.half * (0.6 + 0.4 * Math.min(1, (1 - f.life) * 6));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life * 1.8);
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.turn * 0.5);
+      ctx.drawImage(sp.canvas, -h, -h, h * 2, h * 2);
+      ctx.restore();
     }
   }
 
