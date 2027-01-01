@@ -65,6 +65,41 @@ function CrossfadeLoop({ src }: { src: string }) {
   );
 }
 
+/** One chapter's light: two soft glows painted once into a tiny canvas that the
+ *  page stretches over the screen. As CSS gradients they made the GPU stop for
+ *  ~0.4 s on a first visit, at the very moment the world opens. */
+function Tint({ accent, theme, on }: { accent: string; theme: string; on: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    // one frame later, so the theme's colours are in place
+    const id = requestAnimationFrame(() => {
+      const el = ref.current;
+      // CPU canvas on purpose: painting it must not touch the GPU
+      const ctx = el?.getContext('2d', { willReadFrequently: true });
+      if (!el || !ctx) return;
+      const rgb = (getComputedStyle(el).color.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).join(',');
+      const { width: w, height: h } = el;
+      ctx.clearRect(0, 0, w, h);
+      for (const [x, y, rx, ry, a] of [
+        [0.88, 0.12, 0.5, 0.43, 0.34],
+        [0.06, 0.92, 0.43, 0.4, 0.22],
+      ]) {
+        ctx.save();
+        ctx.translate(x * w, y * h);
+        ctx.scale(rx * w, ry * h);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, `rgba(${rgb},${a})`);
+        g.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [accent, theme]);
+  return <canvas ref={ref} width={160} height={90} className="world-tint" data-on={on} style={{ color: accent }} />;
+}
+
 export default function WorldBackdrop() {
   const phase = useExperience((s) => s.phase);
   const theme = useExperience((s) => s.theme);
@@ -103,7 +138,7 @@ export default function WorldBackdrop() {
       />
       {/* each chapter lights the world in its own colour (opacity only) */}
       {CHAPTERS.map((c) => (
-        <div key={c.id} className="world-tint" data-on={phase === 'world' && active === c.id} style={{ '--tint': c.accent } as React.CSSProperties} />
+        <Tint key={c.id} accent={c.accent} theme={theme} on={phase === 'world' && active === c.id} />
       ))}
     </div>
   );
