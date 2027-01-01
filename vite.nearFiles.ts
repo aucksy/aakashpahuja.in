@@ -11,6 +11,9 @@ import type { Plugin } from 'vite';
 // from the page's own address, exactly as before.
 
 const WAIT = 2500;
+// A file that is new to a Cloudflare city can hang for many seconds. Not started
+// by then → ask the page's own address as well (main.tsx lets only one copy run).
+const SECOND_TRY = 8000;
 
 /** Where this build's files also live. Production: the project's fixed address.
  *  Preview: this one build's address, so a preview tests the same two-address path. */
@@ -29,8 +32,9 @@ function link(rel,href,done){var l=document.createElement('link');l.rel=rel;l.cr
 function start(base){
 window.__near=base;
 pre.concat(js).forEach(function(f){link('modulepreload',base+f)});
+if(base)setTimeout(function(){if(!window.__started)start('')},${SECOND_TRY});
 var left=css.length;
-function run(){if(--left>0)return;var s=document.createElement('script');s.type='module';s.crossOrigin='';s.src=base+js;if(base)s.onerror=function(){start('')};document.head.appendChild(s)}
+function run(){if(--left>0)return;var s=document.createElement('script');s.type='module';s.crossOrigin='';s.src=base+js;if(base)s.onerror=function(){if(!window.__started)start('')};document.head.appendChild(s)}
 css.length?css.forEach(function(f){link('stylesheet',base+f,run)}):run();
 }
 if(!near||near===location.origin||!window.AbortController)return start('');

@@ -25,8 +25,14 @@ if (import.meta.env.DEV) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The loader in vite.nearFiles.ts may ask a second address for this file when the
+// first one is slow. Whichever copy arrives first starts the site; the other stops here.
+const w = window as unknown as { __started?: boolean };
+if (!w.__started) {
+  w.__started = true;
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
