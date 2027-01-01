@@ -32,7 +32,7 @@ export default function Fitness() {
       {/* Workout reels + the Hevy pill — same square-tile row as Guitar & Singing;
           anchored (~20% vh below the equivalences) to arrive with the section
           instead of sliding in on a further scroll */}
-      <Reveal delay={0.18} margin="0px 0px -20% 0px">
+      <Reveal delay={0.05} margin="0px 0px -4% 0px">
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '0 0 6vh', justifyContent: 'center', alignItems: 'center' }}>
           {REELS.map((reel, i) => (
             <ReelTile key={reel.href} href={reel.href} cover={reel.cover} index={i} total={REELS.length} subject="workout" accent="var(--coral)" glowRgb="255,138,91" />
