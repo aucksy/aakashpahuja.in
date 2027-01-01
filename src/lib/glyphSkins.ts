@@ -163,6 +163,12 @@ export function drawSkin(c: Ctx, type: GlyphType, a: number, accent: string, hit
       if (hit) for (const y of [-0.04, 0.08, 0.2]) line(pale, 0.045, -0.64, y, -0.5, y);
       break;
     case 'pizza':
+      c.fillStyle = body; // plain cheese over the old dark dots
+      c.beginPath();
+      c.moveTo(0, -a * 0.38);
+      c.lineTo(a * 0.28, a * 0.28);
+      c.lineTo(-a * 0.28, a * 0.28);
+      c.fill();
       box(-0.33, 0.22, 0.66, 0.12, 0.06, '#c4743a');
       for (const [x, y] of [[0, -0.1], [-0.1, 0.11], [0.11, 0.09]]) dot(x, y, hit ? 0.072 : 0.056, '#e5484d');
       if (hit) for (const [x, l] of [[-0.18, 0.46], [0.02, 0.54], [0.2, 0.44]]) line('#ffe08a', 0.07, x, 0.34, x, l);
@@ -179,8 +185,8 @@ export function drawSkin(c: Ctx, type: GlyphType, a: number, accent: string, hit
     case 'laptop':
       if (hit) {
         box(-0.25, -0.27, 0.5, 0.3, 0.03, '#f2fffd');
-        for (const x of [-0.09, 0.09]) line(INK, 0.045, x, -0.19, x, -0.15);
-        arc(INK, 0.045, 0, -0.13, 0.1, 0.35, 2.8);
+        for (const x of [-0.1, 0.1]) dot(x, -0.18, 0.036, INK);
+        arc(INK, 0.04, 0, -0.14, 0.11, 0.6, 2.54);
       } else {
         line(MINT, 0.035, -0.19, -0.19, -0.04, -0.19);
         line(ROSE, 0.035, 0.03, -0.19, 0.14, -0.19);

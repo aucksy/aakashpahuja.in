@@ -154,6 +154,7 @@ export class SceneBeneath {
       this.objects.map((o, i) => ({ big: this.dance[i].big, hx: o.hx, hy: o.hy })),
       this.sw,
       this.sh,
+      viewH < 560 ? (165 * this.sw) / viewW : 0,
     );
     this.release(); // sprites are baked for one canvas size
   }
@@ -474,7 +475,7 @@ export class SceneBeneath {
         turn: away,
         life: 1,
         kind: CRUMBS[o.type],
-        col: mixHex(mixHex(o.neon, o.candy, sweepStep(themeMix)), '#ffffff', 0.35),
+        col: mixHex(mixHex(o.neon, o.candy, sweepStep(themeMix)), themeMix > 0.5 ? '#000000' : '#ffffff', themeMix > 0.5 ? 0.12 : 0.35),
       });
     });
   }

@@ -21,10 +21,11 @@ export const isPortrait = (w: number, h: number) => h > w * 1.1;
 
 /** Wide screens: ONE ring, wider than tall, with equal steps along its edge, and big
  *  and small objects in turn. At the top of a jump an object is twice its size; the
- *  steps leave room for that. */
-function ring(list: Stander[], w: number, h: number): Spot[] {
+ *  steps leave room for that. `hole`: on a very low screen (a phone on its side) the
+ *  sound ring fills the height, so nobody stands above or below it. */
+function ring(list: Stander[], w: number, h: number, hole: number): Spot[] {
   const base = Math.min(w, h);
-  const rx = Math.min(0.64 * base, 0.43 * w);
+  const rx = hole ? 0.42 * w : Math.min(0.64 * base, 0.43 * w);
   const ry = 0.36 * base;
   const n = list.length;
   // equal steps: walk the edge in small pieces
@@ -32,11 +33,12 @@ function ring(list: Stander[], w: number, h: number): Spot[] {
   const at: number[] = [0];
   for (let i = 1; i <= FINE; i++) {
     const a = (i / FINE) * Math.PI * 2;
-    at.push(at[i - 1] + Math.hypot(rx * Math.cos(a), ry * Math.sin(a)) * ((Math.PI * 2) / FINE));
+    const open = Math.abs(Math.sin(a) * rx) >= hole ? 1 : 0;
+    at.push(at[i - 1] + open * Math.hypot(rx * Math.cos(a), ry * Math.sin(a)) * ((Math.PI * 2) / FINE));
   }
   const slots: Spot[] = [];
   for (let s = 0, i = 0; s < n; s++) {
-    while (at[i] < (at[FINE] * s) / n) i++;
+    while (at[i] < (at[FINE] * (s + (hole ? 0.5 : 0))) / n) i++;
     const a = (i / FINE) * Math.PI * 2;
     slots.push({ x: Math.sin(a) * rx, y: -Math.cos(a) * ry });
   }
@@ -82,8 +84,8 @@ function crowd(list: Stander[], w: number, h: number): Spot[] {
     return seed / 4294967296;
   };
   const zones = [
-    { y0: 0.06 * h, y1: 0.27 * h },
-    { y0: 0.735 * h, y1: 0.9 * h },
+    { y0: 0.075 * h, y1: 0.27 * h },
+    { y0: 0.735 * h, y1: 0.89 * h },
   ];
   const x0 = 0.1 * w;
   const x1 = 0.9 * w;
@@ -124,6 +126,6 @@ function crowd(list: Stander[], w: number, h: number): Spot[] {
   return out;
 }
 
-export function danceSpots(list: Stander[], w: number, h: number): Spot[] {
-  return isPortrait(w, h) ? crowd(list, w, h) : ring(list, w, h);
+export function danceSpots(list: Stander[], w: number, h: number, hole: number): Spot[] {
+  return isPortrait(w, h) ? crowd(list, w, h) : ring(list, w, h, hole);
 }
