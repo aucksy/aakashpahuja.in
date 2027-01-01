@@ -30,31 +30,52 @@ export function startPreload(url: string): void {
   const e: Entry = { progress: 0, blobUrl: null, done: false };
   reg.set(url, e);
   void (async () => {
-    try {
-      const res = await fetch(url);
-      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      const total = Number(res.headers.get('content-length') || 0);
-      const reader = res.body.getReader();
-      const chunks: Uint8Array<ArrayBuffer>[] = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value as Uint8Array<ArrayBuffer>);
-        got += value.length;
-        if (total > 0) e.progress = Math.min(0.995, got / total);
+    // The page's own address is the backup (see vite.nearFiles.ts).
+    const own = url.replace(/^https:\/\/[^/]+/, '');
+    for (const from of new Set([url, own])) {
+      try {
+        e.blobUrl = await download(from, (p) => (e.progress = Math.max(e.progress, p)));
+        break;
+      } catch (err) {
+        console.warn('[videoPreload] no video from', from, err);
       }
-      e.blobUrl = URL.createObjectURL(new Blob(chunks as BlobPart[], { type: 'video/mp4' }));
-      e.progress = 1;
-      e.done = true;
-    } catch (err) {
-      // Never dead-lock the entry sequence on a network hiccup — proceed with
-      // the plain URL and let the <video> element stream it.
-      console.warn('[videoPreload] failed, falling back to direct src', url, err);
-      e.progress = 1;
-      e.done = true;
     }
+    // Never dead-lock the entry sequence on a network hiccup — without a blob the
+    // <video> element streams the plain URL.
+    e.progress = 1;
+    e.done = true;
   })();
+}
+
+const SILENCE_MS = 6000; // no new bytes for this long → give up on this address
+
+async function download(url: string, onProgress: (p: number) => void): Promise<string> {
+  const stop = new AbortController();
+  let timer = 0;
+  const heard = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => stop.abort(), SILENCE_MS);
+  };
+  heard();
+  try {
+    const res = await fetch(url, { signal: stop.signal });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    const total = Number(res.headers.get('content-length') || 0);
+    const reader = res.body.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    let got = 0;
+    for (;;) {
+      heard();
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value as Uint8Array<ArrayBuffer>);
+      got += value.length;
+      if (total > 0) onProgress(Math.min(0.995, got / total));
+    }
+    return URL.createObjectURL(new Blob(chunks as BlobPart[], { type: 'video/mp4' }));
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 const deferred = new Set<string>();
