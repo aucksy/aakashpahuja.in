@@ -283,6 +283,23 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
     rotate(calc(var(--s) * 7deg * var(--open))) scale(calc(1 - var(--a) * 0.07 * var(--open)));
 }
 
+/* Everything the scroll moves is painted once and then only moved. Without this the
+   browser paints it again at every new scale. */
+.room,
+.phones,
+.phones > *,
+.bar,
+.bar-half,
+.wrist,
+.sms,
+.note,
+.digest,
+.look,
+.look-light,
+.scroller,
+.feed,
+.hush { will-change: transform, opacity; }
+
 /* MettleUp: the bar */
 .lift-kg { position: absolute; inset: 9cqh 0 auto; text-align: center; }
 .lift-kg p { margin: 0; font-weight: 700; font-size: clamp(17px, 5cqw, 30px); }
