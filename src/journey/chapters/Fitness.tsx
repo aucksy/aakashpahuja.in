@@ -20,7 +20,7 @@ export default function Fitness() {
       <Kicker n="05" accent="var(--coral)" plain>
         Fitness — the lifting saga
       </Kicker>
-      <p className="weigh-since">Total lifted since 2022</p>
+      <p className="weigh-since">Lifted in the gym since 2022</p>
     </>
   );
   return (

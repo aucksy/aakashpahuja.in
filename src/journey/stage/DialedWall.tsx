@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
+import type { MotionValue } from 'framer-motion';
 import { useExperience } from '@/store/useExperience';
 import { rafWhenVisible } from '../rafWhenVisible';
 import { Lens, Tiles, type P } from './wallMath';
 
-// The Dialed app's home screen, alive: the wall glides from face to face, and
-// the face that stands in the middle goes to the watch beside it. Drag it or tap
-// a face, like in the app.
+// The Dialed app's home screen, alive and as large as the room: the wall glides
+// from face to face, and the face in the middle goes to the watch. Drag it or tap
+// a face, like in the app. The room says where the middle is (--ex, --ey).
 
-/** Order = the cells of dialed-wall.webp (8 across). The colour lights the room. */
+/** Order = the cells of dialed-faces.webp (8 across). The colour lights the room. */
 export const WALL: [name: string, room: string][] = [
   ['Soleil', '91,67,34'], ['Tourbillon', '34,58,91'], ['GT', '91,45,34'], ['Rally', '70,70,78'], ['Runway', '91,45,34'], ['Regatta', '34,58,91'], ['Sunray', '34,91,60'], ['Houndstooth', '91,67,34'],
   ['Insomnia', '91,67,34'], ['Selene', '34,58,91'], ['Abyss', '34,80,91'], ['Glen Check', '34,58,91'], ['Night Watch', '60,80,40'], ['Spiral', '34,58,91'], ['Tweed', '91,67,34'], ['Betta', '91,45,34'],
@@ -17,15 +18,13 @@ export const WALL: [name: string, room: string][] = [
 ];
 export const WALL_COLS = 8;
 export const WALL_ROWS = 5;
-export const WALL_SRC = '/assets/dialed-wall.webp';
+export const WALL_SRC = '/assets/dialed-faces.webp';
 export const FIRST_FACE = 2;
 
-const EYE = 0.42; // where the middle of the wall sits, from the top
 const REST_MS = 1500;
-const SHAPE = (0.68 * 9) / (0.5 * 19.6);
 const ease = (t: number) => 1 - Math.pow(1 - t, 3.2);
 
-export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i: number) => void }) {
+export default function DialedWall({ live, onFace, zoom }: { live: boolean; onFace: (i: number) => void; zoom: MotionValue<number> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const liveRef = useRef(live);
   liveRef.current = live;
@@ -37,7 +36,11 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const tiles = new Tiles(WALL.length, SHAPE);
+    let shape = 0.63;
+    let tiles = new Tiles(WALL.length, shape);
+    let ex = 0;
+    let ey = 0;
+    let near = 0; // the zoom that is painted
     let W = 0;
     let H = 0;
     let bead = 1;
@@ -63,6 +66,15 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
       }, () => undefined);
     };
 
+    /** The size of the faces, from the size of the room and the zoom. */
+    const focus = () => {
+      near = zoom.get();
+      const size = Math.sqrt(W * H) * 0.25;
+      lens = new Lens((W * 0.68) / (size * 1.03), (H * 0.5) / (size * 1.03), tiles);
+      bead = size * 1.3 * near;
+      cell = bead * 1.03;
+      dirty = true;
+    };
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       W = canvas.clientWidth;
@@ -70,10 +82,17 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      bead = Math.min(W * 0.37, H * 0.21);
-      cell = bead * 1.03;
-      lens = new Lens((W * 0.68) / cell, (H * 0.5) / cell, tiles);
-      dirty = true;
+      const at = getComputedStyle(canvas);
+      ex = W * (parseFloat(at.getPropertyValue('--ex')) || 0.5);
+      ey = H * (parseFloat(at.getPropertyValue('--ey')) || 0.5);
+      const now = (W * 0.68) / (H * 0.5);
+      if (Math.abs(now / shape - 1) > 0.15) {
+        shape = now;
+        tiles = new Tiles(WALL.length, shape);
+        pan = { ...tiles.spots[chosen] };
+        move = null;
+      }
+      focus();
     };
 
     const away = (i: number): P => tiles.near({ x: tiles.spots[i].x - pan.x, y: tiles.spots[i].y - pan.y });
@@ -99,8 +118,6 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
     };
 
     const paint = () => {
-      const ex = W / 2;
-      const ey = H * EYE;
       const mid = nearest();
       const goal = WALL[mid][1].split(',');
       let moved = false;
@@ -111,7 +128,7 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
       });
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, W, H);
-      const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, H * 0.5);
+      const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, Math.max(W, H) * 0.56);
       const rgb = room.map(Math.round).join(',');
       g.addColorStop(0, `rgb(${rgb})`);
       g.addColorStop(0.55, `rgba(${rgb},0.72)`);
@@ -129,7 +146,7 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
           const x = ex + b.p.x * cell;
           const y = ey + b.p.y * cell;
           const r = (bead * b.k) / 2;
-          if (x + r < 0 || x - r > W) continue;
+          if (x + r < 0 || x - r > W || y + r < 0 || y - r > H) continue;
           ctx.fillStyle = '#5e5e64';
           ctx.beginPath();
           ctx.arc(x, y, r, 0, 6.2832);
@@ -148,29 +165,6 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
         }
       }
 
-      // the rim fades into the room, and the name stands below
-      const top = ctx.createLinearGradient(0, 0, 0, H * 0.16);
-      top.addColorStop(0, '#000');
-      top.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = top;
-      ctx.fillRect(0, 0, W, H * 0.16);
-      const low = ctx.createLinearGradient(0, H * 0.68, 0, H * 0.84);
-      low.addColorStop(0, 'rgba(0,0,0,0)');
-      low.addColorStop(1, '#000');
-      ctx.fillStyle = low;
-      ctx.fillRect(0, H * 0.68, W, H * 0.32);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff';
-      ctx.font = `400 ${W * 0.115}px "Instrument Serif", serif`;
-      ctx.fillText(WALL[mid][0], ex, H * 0.835);
-      ctx.fillStyle = '#e6c573';
-      ctx.beginPath();
-      ctx.roundRect(W * 0.15, H * 0.885, W * 0.7, H * 0.066, H * 0.033);
-      ctx.fill();
-      ctx.fillStyle = '#1d1606';
-      ctx.font = `700 ${W * 0.054}px Satoshi, sans-serif`;
-      ctx.fillText(`Look at ${WALL[mid][0]}`, ex, H * 0.919);
       return moved;
     };
 
@@ -207,12 +201,13 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
         if (recent.length > 12) recent.shift();
         glide(to, 1900, Math.random() < 0.5 ? 1.5 : -1.5, now);
       }
+      if (zoom.get() !== near) focus();
       if (dirty) dirty = paint();
     };
 
     const local = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      // the phone may stand at an angle: work in parts of its box
+      // the room may be a little smaller than the screen: work in parts of its box
       return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
     };
     const down = (e: PointerEvent) => {
@@ -238,7 +233,7 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
         let best = Infinity;
         for (let i = 0; i < WALL.length; i++) {
           const q = lens.place(away(i));
-          const f = Math.hypot(W / 2 + q.x * cell - p.x, H * EYE + q.y * cell - p.y);
+          const f = Math.hypot(ex + q.x * cell - p.x, ey + q.y * cell - p.y);
           if (f < best) {
             best = f;
             to = i;
@@ -270,7 +265,7 @@ export default function DialedWall({ live, onFace }: { live: boolean; onFace: (i
       canvas.removeEventListener('pointerup', up);
       canvas.removeEventListener('pointercancel', cancel);
     };
-  }, [reduced]);
+  }, [reduced, zoom]);
 
   return <canvas ref={ref} className="wall" />;
 }

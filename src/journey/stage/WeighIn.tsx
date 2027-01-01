@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { audio } from '@/audio/AudioEngine';
 
 // The weigh-in: 2,691,645 kg shown as ONE thing, a Moon rocket full of fuel.
-// Every kilo lights up a little more of the rocket on its launch pad. When it is
+// A loaded barbell goes up in reps, and lights up the rocket on its launch pad. When it is
 // full the engines start, and the total carries on while it lifts off.
 // Scroll drives the story; only transform and opacity change, so it stays smooth.
 
@@ -26,6 +26,7 @@ const UP_NOSE = 0.288;
 
 // The story on the 0..1 scroll.
 const FULL = 0.42; // the rocket is full
+const REPS = 5; // the barbell pushes the level up in this many lifts
 const IGNITE = 0.45;
 const LIFT = 0.58; // the cut to the lift-off, under the flash
 const TOP = 0.84; // the camera has caught up with the rocket
@@ -163,7 +164,9 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       hold = top > 0 ? -Math.min(top, H) : Math.min(H, Math.max(0, H - bottom));
       night.style.opacity = dark.toFixed(3);
 
-      const f = smooth(p / FULL) * 0.55 + clamp(p / FULL) * 0.45;
+      // five reps: push, hold, push
+      const x = clamp(p / FULL) * REPS;
+      const f = (Math.min(REPS - 1, Math.floor(x)) + smooth((x - Math.min(REPS - 1, Math.floor(x))) * 1.15)) / REPS;
       const y = mix(PAD_BASE, PAD_NOSE - 0.01, f) * padH;
       // a window that opens upwards, with the picture held still inside it
       fill.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
@@ -259,7 +262,9 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
                   <img data-src={PAD} alt="" decoding="async" draggable={false} />
                 </div>
               </div>
-              <i className="weigh-line" data-part="line" />
+              <div className="weigh-line" data-part="line">
+                <img data-src="/assets/bar-full.webp" alt="" draggable={false} />
+              </div>
               <img data-part="ignition" data-src={IGNITION} alt="" decoding="async" draggable={false} />
             </div>
           </div>
@@ -278,12 +283,12 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
           <div className="weigh-cap">
             <div data-part="scale">
               <p className="weigh-count">
-                <span data-part="count">0%</span> of a Moon rocket
+                <span data-part="count">0%</span> of a Moon rocket lifted
               </p>
               <p className="weigh-note">NASA&rsquo;s new Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
             </div>
             <div data-part="end">
-              <p className="weigh-end">I have lifted a Moon rocket.</p>
+              <p className="weigh-end">In the gym, I have lifted a Moon rocket.</p>
               <p className="weigh-note">The whole rocket, with all its fuel. And {OVER_T} tonnes more.</p>
             </div>
           </div>
