@@ -13,8 +13,8 @@ const STEPS = [
 ];
 
 function Plates({ src, t, a }: { src: string; t: Clock; a: number }) {
-  const left = useTransform(t, (v) => `${(seg(v, a - 0.12, a) - 1) * 62}%`);
-  const right = useTransform(t, (v) => `${(1 - seg(v, a - 0.12, a)) * 62}%`);
+  const left = useTransform(t, (v) => `${(seg(v, a - 0.12, a) - 1) * 40}%`);
+  const right = useTransform(t, (v) => `${(1 - seg(v, a - 0.12, a)) * 40}%`);
   const opacity = useTransform(t, (v) => seg(v, a - 0.12, a - 0.07));
   return (
     <>

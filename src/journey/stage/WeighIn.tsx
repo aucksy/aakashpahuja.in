@@ -172,7 +172,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       fill.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
       fillIn.style.transform = `translate3d(0,${(-y).toFixed(1)}px,0)`;
       line.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
-      show(line, Math.min(smooth(p / 0.03), 1 - smooth((p - FULL + 0.03) / 0.03)));
+      show(line, 1 - smooth((p - FULL + 0.01) / 0.03));
       show(ignition, smooth((p - IGNITE) / 0.05));
       show(ground, p < LIFT ? 1 : 0);
       const blaze = p < LIFT ? smooth((p - LIFT + 0.05) / 0.05) : 1 - smooth((p - LIFT) / 0.08);

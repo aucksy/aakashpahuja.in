@@ -26,12 +26,12 @@ export function Phones({ t, screens, from = 0.68 }: { t: Clock; screens: string[
   const places = screens.map((_, i) => i - (screens.length - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
   const y = useTransform(t, (v) => `${(1 - seg(v, from, from + 0.2)) * 95}svh`);
   const open = useTransform(t, (v) => seg(v, from + 0.08, from + 0.28));
-  const visibility = useTransform(t, (v) => (v < from ? 'hidden' : 'visible'));
+  const visibility = useTransform(t, (v) => (v < from - 0.2 ? 'hidden' : 'visible'));
   return (
     <motion.div className="phones" style={{ y, visibility, '--open': open } as never} data-count={screens.length}>
       {screens.map((s, i) => (
         <div key={s} className="device-phone" style={{ '--s': places[i], '--a': Math.abs(places[i]), zIndex: screens.length - i } as CSSProperties}>
-          <img src={s} alt="" decoding="async" draggable={false} />
+          <img src={s} alt="" decoding="sync" draggable={false} />
         </div>
       ))}
     </motion.div>
