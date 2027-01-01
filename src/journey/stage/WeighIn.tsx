@@ -1,331 +1,306 @@
 import { useEffect, useRef } from 'react';
-import { useExperience } from '@/store/useExperience';
+import { audio } from '@/audio/AudioEngine';
 
-// The weigh-in: one scroll-driven scene that shows what 2,691,645 kg looks like.
-// Each act opens on a single real object filling the screen, then the camera
-// pulls back until you can see how many of them it takes. Pure function of the
-// scroll position, painted only when that position changes.
+// The weigh-in: 2,691,645 kg shown as ONE thing, a Moon rocket full of fuel.
+// Every kilo lights up a little more of the rocket on its launch pad. When it is
+// full the engines start, and the total carries on while it lifts off.
+// Scroll drives the story; only transform and opacity change, so it stays smooth.
 
 export const TOTAL_KG = 2_691_645; // Hevy · hevy.com/user/aucksy · given by Aakash, 1 Jan 2027
+/** NASA, SLS Block 1 on the pad with all its fuel: 5.75 million pounds. */
+export const ROCKET_KG = 2_608_000;
+const OVER_T = Math.round((TOTAL_KG - ROCKET_KG) / 1000);
 
-interface Act {
-  src: string;
-  each: number; // kg
-  label: string;
-  note: string;
-  jitter: number; // animals wander, vehicles park
-  gap: number; // cell size / object size
-  end: number; // where the act ends on the 0..1 scroll
-}
+const PAD = '/assets/moon-pad.webp';
+const IGNITION = '/assets/moon-ignition.webp'; // lined up with PAD, pixel for pixel
+const LIFTOFF = '/assets/moon-liftoff.webp';
 
-export const ACTS: Act[] = [
-  { src: '/assets/weigh-elephant.webp', each: 6_000, label: 'African elephants', note: '6 tonnes each', jitter: 0.1, gap: 1.04, end: 0.28 },
-  { src: '/assets/weigh-bus.webp', each: 12_000, label: 'full London buses', note: '12 tonnes each', jitter: 0, gap: 1.1, end: 0.47 },
-  { src: '/assets/weigh-whale.webp', each: 150_000, label: 'blue whales', note: '150 tonnes each, the heaviest animal that ever lived', jitter: 0.06, gap: 1.06, end: 0.64 },
-  { src: '/assets/weigh-jet.webp', each: 397_000, label: 'jumbo jets', note: '397 tonnes each, full of fuel and people', jitter: 0, gap: 1.08, end: 0.81 },
-];
-export const ROCKET = { src: '/assets/weigh-rocket-2.webp', kg: 2_965_000 };
-const ROCKET_PART = TOTAL_KG / ROCKET.kg;
+// Where things are inside the pictures, as parts of their size.
+const PAD_RATIO = 1362 / 1536;
+const PAD_X = 0.56; // the rocket's centre line
+const PAD_NOSE = 0.1;
+const PAD_BASE = 0.835;
+const UP_RATIO = 1920 / 3640;
+const UP_X = 0.617;
+const UP_NOSE = 0.288;
+
+// The story on the 0..1 scroll.
+const FULL = 0.42; // the rocket is full
+const IGNITE = 0.45;
+const LIFT = 0.58; // the cut to the lift-off, under the flash
+const TOP = 0.84; // the camera has caught up with the rocket
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const ease = (v: number) => v * v * v * (v * (v * 6 - 15) + 10);
+const smooth = (v: number) => {
+  const t = clamp(v);
+  return t * t * (3 - 2 * t);
+};
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const fmt = (n: number) => Math.round(n).toLocaleString();
-/** 448.6 elephants → "449"; 6.78 jets → "6.8". */
-const amount = (n: number) => (n < 10 ? (Math.round(n * 10) / 10).toLocaleString() : fmt(n));
-export const countOf = (a: Act) => amount(TOTAL_KG / a.each);
 
-/** Halved copies, so a 30px elephant is not a 1000px picture scaled every frame. */
-function mips(img: HTMLImageElement): (HTMLImageElement | HTMLCanvasElement)[] {
-  const out: (HTMLImageElement | HTMLCanvasElement)[] = [img];
-  let src: HTMLImageElement | HTMLCanvasElement = img;
-  let w = img.naturalWidth;
-  let h = img.naturalHeight;
-  while (w > 72) {
-    w = Math.round(w / 2);
-    h = Math.round(h / 2);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const x = c.getContext('2d');
-    if (!x) break;
-    x.imageSmoothingQuality = 'high';
-    x.drawImage(src, 0, 0, w, h);
-    out.push(c);
-    src = c;
+/** A soft spark, painted once. */
+function sparkSprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const x = c.getContext('2d');
+  if (x) {
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, 'rgba(255,246,220,1)');
+    g.addColorStop(0.25, 'rgba(255,190,96,0.85)');
+    g.addColorStop(1, 'rgba(255,110,30,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 32, 32);
   }
-  return out;
+  return c;
 }
-const pick = (m: (HTMLImageElement | HTMLCanvasElement)[], px: number) => {
-  let i = 0;
-  while (i < m.length - 1 && m[i + 1].width >= px) i++;
-  return m[i];
-};
-
-// Stable per-object wander, so nothing flickers between frames.
-const noise = (n: number) => {
-  const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return (s - Math.floor(s)) * 2 - 1;
-};
 
 export default function WeighIn({ header }: { header: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const kgRef = useRef<HTMLSpanElement>(null);
-  const countRef = useRef<HTMLSpanElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const noteRef = useRef<HTMLParagraphElement>(null);
-  const capRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = root.current;
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!el || !canvas || !ctx) return;
+    if (!el) return;
+    const part = <T extends HTMLElement>(name: string) => el.querySelector<T>(`[data-part='${name}']`)!;
+    const stage = part('stage');
+    const night = part('night');
+    const ground = part('ground');
+    const pad = part('pad');
+    const fill = part('fill');
+    const fillIn = part('fill-in');
+    const line = part('line');
+    const ignition = part('ignition');
+    const up = part<HTMLImageElement>('up');
+    const flash = part('flash');
+    const copy = part('copy');
+    const kg = part('kg');
+    const count = part('count');
+    const scale = part('scale');
+    const end = part('end');
+    const canvas = part<HTMLCanvasElement>('sparks');
+    const ctx = canvas.getContext('2d');
+    const sprite = sparkSprite();
 
-    const art: (ReturnType<typeof mips> | null)[] = [...ACTS, ROCKET].map(() => null);
     let W = 0;
     let H = 0;
-    let room = 0; // width the finished picture may use: clear of the chapter rail
-    let dpr = 1;
+    let padH = 0;
+    let upW = 0;
+    let upH = 0;
+    let upX = 0;
+    let upFrom = 0;
+    let upTo = 0;
     let last = -1;
     let raf = 0;
     let near = false;
     let loaded = false;
+    let rumbling = 0;
 
     const resize = () => {
-      dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      W = canvas.clientWidth;
-      H = canvas.clientHeight;
-      room = W > 1180 ? W - 300 : W * 0.94;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      const wide = W > H * 1.05;
+      stage.dataset.wide = String(wide);
+      // the rocket on the pad: right of the words, or under them on a tall screen
+      padH = wide ? H * 1.06 : H * 0.72;
+      const padW = padH * PAD_RATIO;
+      pad.style.width = `${padW}px`;
+      pad.style.height = `${padH}px`;
+      pad.style.left = `${(wide ? W * 0.68 : W * 0.5) - padW * PAD_X}px`;
+      pad.style.top = `${wide ? H * -0.03 : H * 0.18}px`;
+      // the lift-off fills the whole screen
+      upW = Math.max(W, H * 0.98);
+      upH = upW / UP_RATIO;
+      up.style.width = `${upW}px`;
+      up.style.height = `${upH}px`;
+      upX = wide ? (W - upW) * 0.5 : clamp(W * 0.52 - upW * UP_X, W - upW, 0);
+      upFrom = H - upH;
+      upTo = Math.min(0, H * (wide ? 0.11 : 0.42) - upH * UP_NOSE);
+      canvas.width = Math.round(W / 1.5);
+      canvas.height = Math.round(H / 1.5);
       last = -1;
     };
 
-    const text = (node: HTMLElement | null, s: string) => {
-      if (node && node.textContent !== s) node.textContent = s;
-    };
-
-    /** One act at local time t; returns how many objects the camera can see. */
-    const paintAct = (n: number, t: number): number => {
-      const a = ACTS[n];
-      const m = art[n];
-      const exact = TOTAL_KG / a.each;
-      const whole = exact < 10 ? Math.ceil(exact) : Math.round(exact);
-      if (!m) return whole;
-      const ratio = m[0].width / m[0].height;
-      const cell = ratio * a.gap;
-      // The grid that fills the stage best with this many objects.
-      let cols = 1;
-      let size = 0;
-      for (let c = 1; c <= whole; c++) {
-        const s = Math.min(room / (c * cell), (H * 0.87) / (Math.ceil(whole / c) * a.gap));
-        if (s > size) {
-          size = s;
-          cols = c;
-        }
+    // Sparks: born at the fire, carried up by the heat.
+    const N = window.matchMedia('(pointer: coarse)').matches ? 26 : 56;
+    const sparks = Array.from({ length: N }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.16 + Math.random() * 0.5, s: 2 + Math.random() * 7, w: i * 1.7 }));
+    let sparksOn = false;
+    const paintSparks = (power: number, dt: number, now: number) => {
+      if (!ctx) return;
+      if (power <= 0.01) {
+        if (sparksOn) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        sparksOn = false;
+        return;
       }
-      const rows = Math.ceil(whole / cols);
-      const close = Math.min(H * 0.86, (W * 0.86) / ratio);
-      const pull = ease(clamp((t - 0.14) / 0.6));
-      const h = close * Math.pow(size / close, pull);
-      const w = h * ratio;
-      const cw = h * cell;
-      const ch = h * a.gap;
-      // Start centred on one object, end centred on all of them.
-      const fr = Math.floor((rows - 1) / 2);
-      const fc = Math.floor((cols - 1) / 2);
-      const hold = 1 - pull;
-      const ox = W / 2 + ((cols - 1) / 2 - fc) * cw * hold;
-      const oy = H / 2 + ((rows - 1) / 2 - fr) * ch * hold;
-      const enter = ease(clamp(t / 0.14));
-      const leave = ease(clamp((t - 0.9) / 0.1));
-      const sprite = pick(m, w * dpr);
-      let seen = 0;
-      for (let i = 0; i < whole; i++) {
-        const r = Math.floor(i / cols);
-        const inRow = r === rows - 1 ? whole - r * cols : cols;
-        const c = i - r * cols;
-        const jx = a.jitter * noise(i) * cw * pull;
-        const jy = a.jitter * noise(i + 500) * ch * pull;
-        const x = ox + (c - (inRow - 1) / 2) * cw + jx;
-        const y = oy + (r - (rows - 1) / 2) * ch + jy;
-        if (x > 0 && x < W && y > 0 && y < H) seen++;
-        if (x + w / 2 < 0 || x - w / 2 > W || y + h / 2 < 0 || y - h / 2 > H) continue;
-        // Leaving: the crowd drops away, nearest row last.
-        const fall = leave * (H * 0.5 + (rows - r) * ch * 0.3);
-        ctx.globalAlpha = enter * (1 - leave);
-        const part = i === whole - 1 && exact < 10 ? exact - (whole - 1) : 1;
-        const dx = x - w / 2;
-        const dy = y - h / 2 + (1 - enter) * H * 0.25 + fall;
-        if (part < 1) {
-          // The fraction: a ghost of the whole thing with only that much of it solid.
-          ctx.globalAlpha *= 0.2;
-          ctx.drawImage(sprite, dx, dy, w, h);
-          ctx.globalAlpha = enter * (1 - leave);
-          ctx.drawImage(sprite, 0, 0, sprite.width * part, sprite.height, dx, dy, w * part, h);
-        } else {
-          ctx.drawImage(sprite, dx, dy, w, h);
+      sparksOn = true;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      for (const p of sparks) {
+        p.y -= p.v * dt;
+        if (p.y < -0.05) {
+          p.y = 1.02;
+          p.x = Math.random();
         }
+        ctx.globalAlpha = power * clamp(p.y * 1.5) * (0.5 + 0.5 * Math.sin(now / 130 + p.w * 5));
+        ctx.drawImage(sprite, (p.x + Math.sin(now / 900 + p.w) * 0.02) * w, p.y * h, p.s, p.s);
       }
       ctx.globalAlpha = 1;
-      return Math.max(1, seen);
     };
 
-    const paintRocket = (t: number): number => {
-      const m = art[ACTS.length];
-      const fill = ROCKET_PART * ease(clamp((t - 0.18) / 0.55));
-      if (!m) return fill;
-      const ratio = m[0].width / m[0].height;
-      // On a tall screen it stands on its engines, as on the launch pad.
-      const tall = H > W;
-      const L = tall ? H * 0.86 : room;
-      const A = tall ? W : H;
-      const w = Math.min(L, A * 0.92 * ratio);
-      const h = w / ratio;
-      const enter = ease(clamp(t / 0.18));
-      const x = -w / 2 - (1 - enter) * L * 0.6;
-      const y = -h / 2;
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      if (tall) ctx.rotate(-Math.PI / 2);
-      const sprite = pick(m, w * dpr);
-      ctx.globalAlpha = 0.22 * enter;
-      ctx.drawImage(sprite, x, y, w, h);
-      ctx.globalAlpha = enter;
-      ctx.drawImage(sprite, 0, 0, Math.max(1, sprite.width * fill), sprite.height, x, y, w * fill, h);
-      // where the weight runs out
-      const gx = x + w * fill;
-      const g = ctx.createLinearGradient(0, y - h * 0.35, 0, y + h * 1.35);
-      g.addColorStop(0, 'rgba(255,190,120,0)');
-      g.addColorStop(0.5, 'rgba(255,214,160,1)');
-      g.addColorStop(1, 'rgba(255,190,120,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(gx - 1, y - h * 0.35, 2, h * 1.7);
-      ctx.restore();
-      ctx.globalAlpha = 1;
-      return fill;
+    const text = (node: HTMLElement, s: string) => {
+      if (node.textContent !== s) node.textContent = s;
+    };
+    const show = (node: HTMLElement, o: number) => {
+      node.style.opacity = o.toFixed(3);
+      node.style.visibility = o < 0.004 ? 'hidden' : 'visible';
     };
 
-    const paint = (p: number) => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.imageSmoothingQuality = 'high';
-      let n = ACTS.findIndex((a) => p < a.end);
-      if (n < 0) n = ACTS.length;
-      const from = n === 0 ? 0 : ACTS[n - 1].end;
-      const to = n === ACTS.length ? 1 : ACTS[n].end;
-      const t = clamp((p - from) / (to - from));
-      if (n < ACTS.length) {
-        const a = ACTS[n];
-        const exact = TOTAL_KG / a.each;
-        const seen = paintAct(n, t);
-        const done = t > 0.76 || seen >= Math.floor(exact);
-        text(countRef.current, done ? amount(exact) : fmt(seen));
-        text(labelRef.current, seen === 1 && !done ? a.label.replace(/s$/, '').replace('buse', 'bus') : a.label);
-        text(noteRef.current, a.note);
-        // The total itself only climbs once, with the first herd.
-        text(kgRef.current, fmt(n > 0 || done ? TOTAL_KG : seen * a.each));
-      } else {
-        const fill = paintRocket(t);
-        text(countRef.current, `${Math.round(fill * 100)}%`);
-        text(labelRef.current, 'of a Moon rocket');
-        text(noteRef.current, `A Saturn V full of fuel weighs about 2,965 tonnes. ${fmt((ROCKET.kg - TOTAL_KG) / 1000)} tonnes to go.`);
-        text(kgRef.current, fmt(TOTAL_KG));
-      }
-      if (capRef.current) {
-        const out = n < ACTS.length ? ease(clamp((t - 0.92) / 0.08)) : 0;
-        capRef.current.style.opacity = String(ease(clamp(t / 0.1)) * (1 - out));
-      }
+    const paint = (p: number, top: number, bottom: number) => {
+      // Night falls as the stage arrives and lifts as it leaves.
+      const dark = Math.min(smooth(1 - top / (H * 0.85)), smooth((bottom - H * 0.15) / (H * 0.75)));
+      night.style.opacity = dark.toFixed(3);
+      copy.style.opacity = dark.toFixed(3);
+
+      const f = smooth(p / FULL) * 0.55 + clamp(p / FULL) * 0.45;
+      const y = mix(PAD_BASE, PAD_NOSE - 0.01, f) * padH;
+      // a window that opens upwards, with the picture held still inside it
+      fill.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+      fillIn.style.transform = `translate3d(0,${(-y).toFixed(1)}px,0)`;
+      line.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+      show(line, Math.min(smooth(p / 0.03), 1 - smooth((p - FULL + 0.03) / 0.03)));
+      show(ignition, smooth((p - IGNITE) / 0.05));
+      show(ground, p < LIFT ? 1 : 0);
+      show(flash, p < LIFT ? smooth((p - LIFT + 0.05) / 0.05) * 0.94 : (1 - smooth((p - LIFT) / 0.08)) * 0.94);
+
+      const climb = smooth((p - LIFT) / (TOP - LIFT));
+      const rest = clamp((p - TOP) / (1 - TOP)) * H * 0.02;
+      up.style.transform = `translate3d(${upX.toFixed(1)}px,${(mix(upFrom, upTo, climb) - rest).toFixed(1)}px,0)`;
+
+      const kilos = p < FULL ? ROCKET_KG * f : mix(ROCKET_KG, TOTAL_KG, smooth((p - LIFT) / (TOP - LIFT - 0.04)));
+      text(kg, fmt(kilos));
+      text(count, `${Math.round(Math.min(1, f) * 100)}%`);
+      show(scale, 1 - smooth((p - LIFT + 0.04) / 0.04));
+      const e = smooth((p - TOP + 0.08) / 0.1);
+      show(end, e);
+      end.style.transform = `translate3d(0,${((1 - e) * 26).toFixed(1)}px,0)`;
     };
 
     const load = () => {
       if (loaded) return;
       loaded = true;
-      [...ACTS, ROCKET].forEach((a, i) => {
-        const img = new Image();
-        img.src = a.src;
-        void img.decode().then(() => {
-          art[i] = mips(img);
-          last = -1;
-        }, () => undefined);
+      el.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((img) => {
+        img.src = img.dataset.src ?? '';
       });
     };
 
-    const tick = () => {
+    let then = 0;
+    const tick = (now: number) => {
       raf = near ? requestAnimationFrame(tick) : 0;
+      const dt = Math.min(0.05, (now - then) / 1000);
+      then = now;
       const r = el.getBoundingClientRect();
-      const p = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
-      if (p === last) return;
-      last = p;
-      paint(p);
+      const p = clamp(-r.top / Math.max(1, r.height - H));
+      if (r.top !== last) {
+        last = r.top;
+        paint(p, r.top, r.bottom);
+      }
+      // The engines: shake, sparks and a low rumble, alive even when you stop.
+      const seen = r.top < H * 0.5 && r.bottom > H * 0.4;
+      const thrust = !seen ? 0 : p < LIFT ? smooth((p - IGNITE) / 0.1) * 0.55 : mix(1, 0.3, smooth((p - LIFT) / (1 - LIFT)));
+      const a = thrust * (p < LIFT ? 7 : 6) * (1 - 0.8 * smooth((p - LIFT) / 0.25));
+      night.style.transform = a > 0.05 ? `translate3d(${(Math.sin(now / 23) * a + Math.sin(now / 11.3) * a * 0.5).toFixed(2)}px,${(Math.cos(now / 19) * a).toFixed(2)}px,0)` : 'none';
+      paintSparks(thrust, dt, now);
+      if (Math.abs(thrust - rumbling) > 0.02 || (thrust === 0 && rumbling !== 0)) {
+        rumbling = thrust;
+        audio.rumble(thrust);
+      }
     };
 
     resize();
     const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
+    ro.observe(stage);
     const io = new IntersectionObserver(
       ([e]) => {
         near = e.isIntersecting;
         if (near) {
           load();
           if (!raf) raf = requestAnimationFrame(tick);
+        } else if (rumbling) {
+          rumbling = 0;
+          audio.rumble(0);
         }
       },
-      { rootMargin: '100% 0px' },
+      { rootMargin: '120% 0px' },
     );
     io.observe(el);
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      audio.rumble(0);
     };
   }, []);
 
   return (
     <div ref={root} className="bleed weigh">
-      <div className="weigh-stage" aria-hidden="true">
-        <div className="weigh-head">
-          {header}
-          <div className="weigh-kg">
-            <span ref={kgRef}>0</span>
-            <small>kg</small>
+      <div className="weigh-stage" data-part="stage" aria-hidden="true">
+        <div className="weigh-night" data-part="night">
+          <img className="weigh-up" data-part="up" data-src={LIFTOFF} alt="" decoding="async" draggable={false} />
+          <div className="weigh-ground" data-part="ground">
+            <div className="weigh-pad" data-part="pad">
+              <img data-src={PAD} alt="" decoding="async" draggable={false} />
+              <i className="weigh-dim" />
+              <div className="weigh-fill" data-part="fill">
+                <div data-part="fill-in">
+                  <img data-src={PAD} alt="" decoding="async" draggable={false} />
+                </div>
+              </div>
+              <i className="weigh-line" data-part="line" />
+              <img data-part="ignition" data-src={IGNITION} alt="" decoding="async" draggable={false} />
+            </div>
           </div>
+          <i className="weigh-scrim" />
+          <canvas data-part="sparks" />
+          <i className="weigh-flash" data-part="flash" />
         </div>
-        <canvas ref={canvasRef} />
-        <div ref={capRef} className="weigh-cap">
-          <p className="weigh-count">
-            <span ref={countRef}>1</span> <span ref={labelRef}>African elephant</span>
-          </p>
-          <p ref={noteRef} className="weigh-note" />
+        <div className="weigh-copy" data-part="copy">
+          <div className="weigh-head">
+            {header}
+            <div className="weigh-kg">
+              <span data-part="kg">0</span>
+              <small>kg</small>
+            </div>
+          </div>
+          <div className="weigh-cap">
+            <div data-part="scale">
+              <p className="weigh-count">
+                <span data-part="count">0%</span> of a Moon rocket
+              </p>
+              <p className="weigh-note">NASA&rsquo;s new Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
+            </div>
+            <div data-part="end">
+              <p className="weigh-end">I have lifted a Moon rocket.</p>
+              <p className="weigh-note">The whole rocket, with all its fuel. And {OVER_T} tonnes more.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-/** The same facts as a plain list: screen readers always, and everyone who asked
+/** The same facts as plain text: screen readers always, and everyone who asked
  *  their device for less motion. */
-export function WeighList() {
-  const reduced = useExperience((s) => s.reducedMotion);
+export function WeighList({ reduced }: { reduced: boolean }) {
   return (
     <div className={reduced ? 'weigh-list' : 'sr-only'}>
       <p className="weigh-kg">
         {fmt(TOTAL_KG)} <small>kg</small>
       </p>
-      <p>Lifted since 2022. The same weight as:</p>
-      <ul>
-        {ACTS.map((a) => (
-          <li key={a.src}>
-            {reduced && <img src={a.src} alt="" loading="lazy" />}
-            <b>{countOf(a)}</b> {a.label} ({a.note})
-          </li>
-        ))}
-        <li>
-          {reduced && <img src={ROCKET.src} alt="" loading="lazy" />}
-          <b>{Math.round(ROCKET_PART * 100)}%</b> of a Saturn V Moon rocket full of fuel
-        </li>
-      </ul>
+      <p className="weigh-end">I have lifted a Moon rocket.</p>
+      <p>
+        NASA&rsquo;s new Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes. I have lifted that since 2022, and {OVER_T} tonnes more.
+      </p>
+      {reduced && <img src={IGNITION} alt="The Moon rocket on its launch pad at night, with the engines starting" loading="lazy" />}
     </div>
   );
 }

@@ -411,71 +411,111 @@ html[data-theme='light'] .app-tag {
 }
 
 /* --- Fitness: the weigh-in -------------------------------------------------- */
-.weigh { height: 640vh; }
+/* A night scene in both worlds, so its words are always light. */
+.weigh { height: 460vh; }
 .weigh-stage {
   position: sticky;
   top: 0;
   height: 100vh;
   height: 100svh;
-  display: flex;
-  flex-direction: column;
   overflow: clip;
-  padding: clamp(64px, 9vh, 96px) 0 clamp(20px, 4vh, 44px);
+  color: #f4f1ff;
+}
+.weigh-night,
+.weigh-ground,
+.weigh-scrim,
+.weigh-flash,
+.weigh-night > canvas {
+  position: absolute;
+  inset: 0;
+}
+.weigh-night { inset: -14px; background: #030304; opacity: 0; will-change: transform, opacity; }
+.weigh-night > canvas { width: 100%; height: 100%; }
+.weigh-ground { background: #030304; }
+.weigh-up { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
+.weigh-pad { position: absolute; overflow: clip; }
+.weigh-pad img,
+.weigh-dim { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.weigh-dim { background: rgba(3, 3, 6, 0.8); }
+.weigh-pad [data-part='ignition'] { opacity: 0; }
+.weigh-fill,
+.weigh-fill > div { position: absolute; inset: 0; will-change: transform; }
+.weigh-fill { overflow: clip; }
+/* the level of the kilos */
+.weigh-line {
+  position: absolute;
+  left: 30%;
+  width: 46%;
+  top: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 190, 110, 0), #ffe0a8 35%, #fff6de 55%, #ffe0a8 72%, rgba(255, 190, 110, 0));
+  box-shadow: 0 0 22px 3px rgba(255, 170, 80, 0.55);
+}
+.weigh-flash { background: #ffe9c2; opacity: 0; }
+.weigh-scrim { background: linear-gradient(rgba(3, 3, 4, 0.86), rgba(3, 3, 4, 0.62) 34%, rgba(3, 3, 4, 0) 48%); }
+.weigh-copy {
+  position: absolute;
+  inset: 0;
+  padding: clamp(60px, 9svh, 96px) 22px 0;
   text-align: center;
+  opacity: 0;
 }
 .weigh-head > :first-child { justify-content: center; margin-bottom: 10px !important; }
-.weigh-since {
-  margin: 0;
-  font-size: clamp(16px, 1.5vw, 21px);
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
-}
+.weigh-since { margin: 0; font-size: clamp(16px, 1.35vw, 20px); color: rgba(244, 241, 255, 0.82); }
 .weigh-kg {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(54px, min(11.5vw, 19vh), 190px);
-  line-height: 0.98;
+  font-size: clamp(50px, 14.4vw, 96px);
+  line-height: 1;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.weigh-kg small {
-  margin-left: 0.12em;
-  font-size: 0.34em;
-  letter-spacing: 0;
-  color: var(--coral);
-}
-.weigh-stage canvas {
-  display: block;
-  flex: 1 1 0;
-  min-height: 0;
-  width: 100%;
-  margin: clamp(8px, 2vh, 20px) 0;
-  mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
-  -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent);
-}
-.weigh-cap { min-height: 5.6em; padding: 0 22px; }
-.weigh-count {
+.weigh-kg small { margin-left: 0.14em; font-size: 0.34em; letter-spacing: 0; color: #ffa36b; }
+.weigh-cap > * { visibility: hidden; }
+.weigh-cap > [data-part='scale'] { position: absolute; left: 22px; right: 22px; bottom: max(70px, 8svh); }
+.weigh-count,
+.weigh-end {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: clamp(27px, 3.9vw, 60px);
+  font-size: clamp(27px, 7.4vw, 44px);
   line-height: 1.05;
   letter-spacing: -0.025em;
-}
-.weigh-count span:first-child {
-  color: var(--coral);
-  font-variant-numeric: tabular-nums;
-}
-.weigh-note {
-  margin: 8px auto 0;
-  max-width: 54ch;
-  font-size: clamp(15px, 1.3vw, 19px);
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--ink) 80%, transparent);
   text-wrap: balance;
 }
-.weigh-list ul { list-style: none; margin: 30px 0 60px; padding: 0; display: grid; gap: 26px; font-size: 18px; }
-.weigh-list li img { display: block; height: 84px; margin-bottom: 8px; }
+.weigh-count span { color: #ffa36b; font-variant-numeric: tabular-nums; }
+.weigh-cap > [data-part='end'] { margin-top: 14px; }
+.weigh-note {
+  margin: 10px auto 0;
+  max-width: 34ch;
+  font-size: clamp(15.5px, 1.3vw, 19px);
+  line-height: 1.5;
+  color: rgba(244, 241, 255, 0.84);
+  text-wrap: balance;
+}
+/* wide screens: the words stand left, the rocket right */
+.weigh-stage[data-wide='true'] .weigh-scrim {
+  background: linear-gradient(90deg, rgba(3, 3, 4, 0.88), rgba(3, 3, 4, 0.66) 34%, rgba(3, 3, 4, 0) 58%);
+}
+.weigh-stage[data-wide='true'] .weigh-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(18px, 4svh, 40px);
+  padding: 0 0 0 clamp(54px, 10.4vw, 190px);
+  text-align: left;
+}
+.weigh-stage[data-wide='true'] .weigh-head > :first-child { justify-content: flex-start; }
+.weigh-stage[data-wide='true'] .weigh-kg { font-size: clamp(44px, min(7.1vw, 17svh), 136px); margin-top: 6px; }
+.weigh-stage[data-wide='true'] .weigh-cap { display: grid; width: min(46vw, 760px); }
+.weigh-stage[data-wide='true'] .weigh-cap > * { position: static; grid-area: 1 / 1; margin: 0; }
+.weigh-stage[data-wide='true'] .weigh-count { font-size: clamp(24px, min(3.1vw, 8svh), 58px); }
+.weigh-stage[data-wide='true'] .weigh-end { font-size: clamp(28px, min(4.3vw, 10svh), 82px); line-height: 0.98; }
+.weigh-stage[data-wide='true'] .weigh-note { margin-left: 0; }
+.weigh-list { text-align: center; }
+.weigh-list img { display: block; width: min(100%, 560px); margin: 24px auto 40px; border-radius: 20px; }
 .picture-credits {
   margin: 0 auto 14vh;
   max-width: 78ch;
@@ -610,11 +650,7 @@ html[data-theme='light'] .app-tag {
 /* Light world: palms and sand run behind the words, so the accents go deeper and
    a soft patch of daylight sits under the copy. */
 html[data-theme='light'] .app-tag { color: color-mix(in srgb, var(--accent-app) 34%, #1a1022); }
-html[data-theme='light'] .app-desc,
-html[data-theme='light'] .weigh-since,
-html[data-theme='light'] .weigh-note { color: var(--ink); }
-html[data-theme='light'] .weigh-kg small,
-html[data-theme='light'] .weigh-count span:first-child { color: #a5330f; }
+html[data-theme='light'] .app-desc { color: var(--ink); }
 html[data-theme='light'] .app-copy { position: relative; }
 html[data-theme='light'] .app-copy::before {
   content: '';
@@ -626,12 +662,7 @@ html[data-theme='light'] .app-copy::before {
 
 /* A phone on its side: little height, so the big type steps back. */
 @media (max-height: 520px) {
-  .weigh-stage { padding: 44px 0 10px; }
   .weigh-since { display: none; }
-  .weigh-kg { font-size: 44px; }
-  .weigh-cap { min-height: 3.6em; }
-  .weigh-count { font-size: 24px; }
-  .weigh-note { margin-top: 2px; }
   .portal-card { height: 96vh; }
   .hud-sound { left: 2px !important; } /* in the edge, clear of the words */
   .hero-wide { padding-top: 52px; }

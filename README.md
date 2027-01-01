@@ -98,13 +98,12 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 
 | File | Source | Licence |
 |---|---|---|
-| `weigh-elephant.webp` | Nevit Dilmen, Wikimedia Commons | CC BY-SA 3.0 |
-| `weigh-bus.webp` | Jon Bennett, Wikimedia Commons | CC BY 2.0 |
-| `weigh-jet.webp` | Toshi Aoki, JP Spotters, Wikimedia Commons | CC BY-SA 3.0 |
-| `weigh-rocket-2.webp` | Roland Arhelger, Wikimedia Commons | CC BY-SA 4.0 |
-| `weigh-whale.webp` | NOAA | Public domain |
+| `moon-pad.webp`, `moon-ignition.webp` | NASA/Joel Kowsky (NHQ202211160016, NHQ202211160017) | NASA media: free to use with credit |
+| `moon-liftoff.webp` | NASA/Walter Lindblom (KSC-20221116-PH-WEL01_0088) | NASA media: free to use with credit |
 
-All five were cut out from their background. The same credits show under the weigh-in.
+The two launch pad pictures are lined up with each other, the edges fade to #030304, and the night sky of the
+lift-off is made taller. The rocket weight is NASA's: 5.75 million pounds with all its fuel. The same credits show
+under the weigh-in.
 
 ## Milestone roadmap
 

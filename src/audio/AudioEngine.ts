@@ -272,6 +272,7 @@ class AudioEngine {
   private source: AudioBufferSourceNode | null = null;
   private gain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
+  private rumbleGain: GainNode | null = null;
   private freq: Uint8Array<ArrayBuffer> | null = null;
   private grid: BeatGrid | null = null;
   private startCtxTime = 0; // ctx.currentTime at source.start()
@@ -452,6 +453,35 @@ class AudioEngine {
     this.gain.gain.linearRampToValueAtTime(Math.max(0.0001, target), now + seconds);
   }
 
+  /** The rocket engines in the Fitness chapter: low noise under the music. It runs
+   *  through the same volume and mute, and is silent until the music has started. */
+  rumble(level: number): void {
+    if (!this.ctx || !this.gain || !this.playing) return;
+    if (!this.rumbleGain) {
+      if (level <= 0) return;
+      const sr = this.ctx.sampleRate;
+      const noise = this.ctx.createBuffer(1, sr * 3, sr);
+      const d = noise.getChannelData(0);
+      let v = 0;
+      for (let i = 0; i < d.length; i++) {
+        v = (v + (Math.random() * 2 - 1) * 0.02) / 1.02;
+        // the ends meet at zero, so the loop has no click
+        d[i] = v * 3.5 * Math.min(1, i / 2000, (d.length - 1 - i) / 2000);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      const low = this.ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.value = 170;
+      this.rumbleGain = this.ctx.createGain();
+      this.rumbleGain.gain.value = 0;
+      src.connect(low).connect(this.rumbleGain).connect(this.gain);
+      src.start();
+    }
+    this.rumbleGain.gain.setTargetAtTime(Math.max(0, level) * 1.3, this.ctx.currentTime, 0.25);
+  }
+
   setVolume(v: number, muted: boolean): void {
     if (!this.playing) return;
     this.fade(muted ? 0 : v, 0.25);
@@ -565,6 +595,7 @@ class AudioEngine {
     this.ctx?.close();
     this.ctx = null;
     this.gain = null;
+    this.rumbleGain = null;
     this.analyser = null;
     this.buffer = null;
     this.grid = null;

@@ -4,7 +4,6 @@ import { ReelTile } from '../ReelTile';
 import WeighIn, { WeighList } from '../stage/WeighIn';
 import { useExperience } from '@/store/useExperience';
 
-const CC = 'https://creativecommons.org/licenses';
 const HEVY = 'https://hevy.com/user/aucksy';
 
 // Workout reel covers (saved locally in public/assets). Same square-tile
@@ -28,7 +27,7 @@ export default function Fitness() {
     <Chapter id="fitness" label="Fitness" pinned>
       <h2 className="sr-only">Fitness</h2>
       {reduced ? header : <WeighIn header={header} />}
-      <WeighList />
+      <WeighList reduced={reduced} />
       {/* Workout reels + the Hevy pill — same square-tile row as Guitar & Singing;
           anchored (~20% vh below the equivalences) to arrive with the section
           instead of sliding in on a further scroll */}
@@ -42,12 +41,8 @@ export default function Fitness() {
           </a>
         </div>
       </Reveal>
-      {/* The licences of these pictures ask for a credit. Keep it. */}
-      <p className="picture-credits">
-        Pictures, cut out from the originals: elephant by Nevit Dilmen (<a href={`${CC}/by-sa/3.0/`}>CC BY-SA 3.0</a>), bus by Jon Bennett (
-        <a href={`${CC}/by/2.0/`}>CC BY 2.0</a>), whale by NOAA, jet by Toshi Aoki, JP Spotters (<a href={`${CC}/by-sa/3.0/`}>CC BY-SA 3.0</a>), rocket by
-        Roland Arhelger (<a href={`${CC}/by-sa/4.0/`}>CC BY-SA 4.0</a>).
-      </p>
+      {/* NASA asks for a credit. Keep it. */}
+      <p className="picture-credits">Rocket pictures: Artemis I, 16 November 2022. NASA/Joel Kowsky and NASA/Walter Lindblom.</p>
     </Chapter>
   );
 }
