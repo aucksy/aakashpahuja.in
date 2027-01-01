@@ -82,6 +82,7 @@ function Copy({ app }: { app: AppEntry }) {
       <h3>{app.name}</h3>
       <p className="app-tag">{app.tag}</p>
       <p className="app-desc">{app.desc}</p>
+      {app.status && <p className="app-status">{app.status}</p>}
       {app.link && (
         <a className="app-link" href={app.link.href} target="_blank" rel="noreferrer">
           {app.link.label}

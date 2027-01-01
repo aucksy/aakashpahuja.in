@@ -19,7 +19,7 @@ export default function ParallelDOM() {
             weight for this one. Gyms use it for check-ins, plans and trainer workouts.
           </li>
           <li>
-            <strong>Dialed</strong> — living watch faces for Wear OS. Choose one on your phone and tap to wear it.
+            <strong>Dialed</strong> — moving watch faces for Wear OS (in testing). Choose one on your phone and tap to wear it.
           </li>
           <li>
             <strong>Spends</strong> — a remaining-salary tracker for credit-card users: Smart

@@ -171,6 +171,17 @@ html[data-theme='light'] .app-tag {
   text-decoration: none;
   transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+.app-status {
+  justify-self: start;
+  width: fit-content;
+  margin: 24px 0 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-app);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+}
 .app-link:hover { transform: translateY(-2px) scale(1.03); }
 .app-link:active { transform: scale(0.98); }
 

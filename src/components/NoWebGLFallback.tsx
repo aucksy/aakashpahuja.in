@@ -44,7 +44,7 @@ export default function NoWebGLFallback() {
         </p>
         <ul style={{ fontFamily: 'var(--font-body)', fontSize: 15.5, lineHeight: 1.7, color: 'var(--muted)', paddingLeft: 18, marginTop: 8 }}>
           <li><strong style={{ color: 'var(--ink)' }}>MettleUp</strong> — a gym workout tracker that helps you beat your previous set.</li>
-          <li><strong style={{ color: 'var(--ink)' }}>Dialed</strong> — living watch faces for Wear OS.</li>
+          <li><strong style={{ color: 'var(--ink)' }}>Dialed</strong> — moving watch faces for Wear OS (in testing).</li>
           <li><strong style={{ color: 'var(--ink)' }}>Spends</strong> — offline-first, privacy-first expense tracker.</li>
           <li><strong style={{ color: 'var(--ink)' }}>Notification Digest</strong> — private, on-device notification digests.</li>
           <li><strong style={{ color: 'var(--ink)' }}>ColorCloset</strong> — wardrobe colour pairings, tuned to skin tone.</li>

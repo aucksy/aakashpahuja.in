@@ -10,6 +10,8 @@ export interface AppEntry {
   screens: string[];
   kind?: 'phone' | 'watch';
   link?: { href: string; label: string };
+  /** Shown instead of a link while an app is not public yet. */
+  status?: string;
 }
 
 export const APPS: AppEntry[] = [
@@ -25,8 +27,9 @@ export const APPS: AppEntry[] = [
   {
     name: 'Dialed',
     accent: 'var(--dialed)',
-    tag: 'Watch faces that move.',
-    desc: 'Living watch faces for Wear OS. Turn your wrist and light runs over the gold. Read the time in the eyes of a black cat. Look down on hot-air balloons that show your steps, your battery and your heart rate. Choose one on your phone, tap once, and wear it.',
+    tag: 'Moving watch faces for Wear OS.',
+    status: 'In testing',
+    desc: 'Choose a watch face on your phone, tap once, and wear it. The faces react to your day: light moves when you turn your wrist, the sky changes with the hour, and small dials show your steps, heart rate and battery. It needs an Android phone and a watch with Wear OS 6 or newer.',
     icon: '/assets/icon-dialed.webp',
     screens: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/assets/dialed-${n}.webp`),
     kind: 'watch',
