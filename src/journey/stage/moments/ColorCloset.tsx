@@ -39,12 +39,13 @@ function Look({ t, i }: { t: Clock; i: number }) {
   const l = LOOKS[i];
   const gone = (v: number) => (i < GO.length ? seg(v, GO[i], GO[i] + 0.12) : 0);
   const near = (v: number) => (i === 0 ? 1 : seg(v, GO[i - 1], GO[i - 1] + 0.12));
-  const x = useTransform(t, (v) => `${(i % 2 ? 1 : -1) * gone(v) * 130}cqw`);
-  const rotate = useTransform(t, (v) => (i % 2 ? 1 : -1) * gone(v) * 24);
-  const y = useTransform(t, (v) => `${(1 - near(v)) * 5 - seg(v, 0.7, 0.84) * 120}cqh`);
-  const scale = useTransform(t, (v) => 0.9 + 0.1 * near(v));
+  const x = useTransform(t, (v) => `${gone(v) * 130}cqw`);
+  const rotate = useTransform(t, (v) => gone(v) * (i % 2 ? 24 : 13));
+  const y = useTransform(t, (v) => `${(1 - near(v)) * 5}cqh`);
+  const scale = useTransform(t, (v) => 0.9 + 0.1 * near(v) - 0.12 * seg(v, 0.7, 0.88));
+  const opacity = useTransform(t, (v) => 1 - seg(v, 0.78, 0.88)); // the app rises over it
   return (
-    <motion.div className="look" style={{ x, y, rotate, scale, zIndex: LOOKS.length - i }}>
+    <motion.div className="look" style={{ x, y, rotate, scale, opacity, zIndex: LOOKS.length - i }}>
       <div>
         <Shirt c={l.top} />
         <i>+</i>

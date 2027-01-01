@@ -37,7 +37,7 @@ export default function MettleUpMoment({ t, screens }: MomentProps) {
     if (step) bar.current?.animate([{ transform: 'none' }, { transform: 'translateY(9px) rotate(0.5deg)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
   }, [step]);
   // and then it goes up
-  const y = useTransform(t, (v) => `${-seg(v, 0.68, 0.84) * 130}cqh`);
+  const y = useTransform(t, (v) => `${-seg(v, 0.68, 0.84) * 95}svh`);
   const out = useTransform(t, (v) => 1 - seg(v, 0.68, 0.76));
   return (
     <div className="moment">

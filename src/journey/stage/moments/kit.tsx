@@ -24,7 +24,7 @@ export const seg = (v: number, a: number, b: number) => smooth((v - a) / (b - a)
 export function Phones({ t, screens, from = 0.68 }: { t: Clock; screens: string[]; from?: number }) {
   // the places in the hand, the middle one first: 0, -1, 1 ... or -0.5, 0.5, -1.5 ...
   const places = screens.map((_, i) => i - (screens.length - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
-  const y = useTransform(t, (v) => `${(1 - seg(v, from, from + 0.2)) * 120}cqh`);
+  const y = useTransform(t, (v) => `${(1 - seg(v, from, from + 0.2)) * 95}svh`);
   const open = useTransform(t, (v) => seg(v, from + 0.08, from + 0.28));
   const visibility = useTransform(t, (v) => (v < from ? 'hidden' : 'visible'));
   return (

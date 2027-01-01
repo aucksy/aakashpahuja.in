@@ -8,11 +8,12 @@ const POSTS = Array.from({ length: 16 }, (_, i) => ({ a: (i * 67 + 20) % 360, b:
 export default function PauseMoment({ t, live, screens }: MomentProps) {
   const feed = useTransform(t, (v) => `${-88 * Math.pow(clamp(v / 0.44), 2.1)}%`);
   const calm = useTransform(t, (v) => seg(v, 0.44, 0.52));
-  const out = useTransform(t, (v) => `${-seg(v, 0.7, 0.86) * 130}cqh`);
+  const back = useTransform(t, (v) => 1 - 0.14 * seg(v, 0.7, 0.88));
+  const out = useTransform(t, (v) => 1 - seg(v, 0.8, 0.9)); // the app rises over it
   const ring = useTransform(t, (v) => 0.7 + 0.3 * seg(v, 0.44, 0.56));
   return (
     <div className="moment">
-      <motion.div className="scroller device-phone" style={{ y: out }}>
+      <motion.div className="scroller device-phone" style={{ scale: back, opacity: out }}>
         <motion.div className="feed" style={{ y: feed }}>
           {POSTS.map((p, i) => (
             <div key={i} data-tall={p.tall}>

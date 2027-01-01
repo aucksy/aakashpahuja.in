@@ -165,6 +165,8 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   opacity: var(--late);
   visibility: var(--late-seen);
 }
+/* no button below the words: stay clear of the sound and light switches */
+.app-late:not(:has(.app-link, .app-status)) { padding-bottom: 76px; }
 .app-desc {
   margin: 0 auto;
   max-width: 46ch;
@@ -201,7 +203,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   .moment { inset: 6svh 3vw 10svh 46vw; }
   .app-copy {
     inset: 0 auto 0 max(40px, min(150px, 9.4vw), 50vw - 620px);
-    width: min(36vw, 560px);
+    width: min(33vw, 540px);
     display: grid;
     align-content: center;
     text-align: left;
@@ -210,7 +212,8 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   .app-icon { width: 64px; height: 64px; border-radius: 17px; margin-bottom: 20px; }
   .app-copy h3 { font-size: clamp(46px, min(6.2vw, 12vh), 104px); line-height: 0.94; white-space: normal; }
   .app-tag { margin: 16px 0 0; font-size: clamp(19px, 1.75vw, 27px); }
-  .app-late { position: static; padding: 0; background: none; opacity: 1; visibility: inherit; }
+  .wall-scrim { background: linear-gradient(90deg, rgba(0, 0, 0, 0.94), rgba(0, 0, 0, 0.86) 34%, transparent 54%); }
+  .app-late, .app-late:not(:has(.app-link, .app-status)) { position: static; padding: 0; background: none; opacity: 1; visibility: inherit; }
   .app-desc { margin: 14px 0 0; }
   .app-link, .app-status { margin-top: 24px; }
   .apps-dock {
@@ -272,7 +275,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   place-items: center;
 }
 .phones[data-count='2'] { --gap: 92%; }
-.phones[data-count='5'] { --gap: 46%; }
+.phones[data-count='5'] { --gap: 41%; }
 .phones > * {
   grid-area: 1 / 1;
   transform: translate(calc(var(--s) * var(--gap) * var(--open)), calc(var(--a) * var(--a) * 4% * var(--open)))
@@ -280,21 +283,21 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 }
 
 /* MettleUp: the bar */
-.lift-kg { position: absolute; inset: 2cqh 0 auto; text-align: center; }
+.lift-kg { position: absolute; inset: 9cqh 0 auto; text-align: center; }
 .lift-kg p { margin: 0; font-weight: 700; font-size: clamp(17px, 5cqw, 30px); }
 .lift-kg strong {
   display: block;
   font-family: var(--font-display);
-  font-size: min(37cqw, 44cqh);
-  line-height: 0.95;
-  letter-spacing: -0.05em;
+  font-size: min(34cqw, 42cqh);
+  line-height: 1;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   animation: kg-in 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .lift-kg small { margin-left: 0.1em; font-size: 0.34em; letter-spacing: 0; }
 .lift-kg[data-beat='true'] strong { color: var(--accent-app); }
 @keyframes kg-in { from { transform: scale(1.16); } }
-.bar { position: absolute; left: 50%; top: 52cqh; width: min(124cqw, 150cqh); margin-left: calc(min(124cqw, 150cqh) / -2); }
+.bar { position: absolute; left: 50%; top: 60cqh; width: min(124cqw, 150cqh); margin-left: calc(min(124cqw, 150cqh) / -2); }
 .bar > div { position: relative; aspect-ratio: 1500 / 493; }
 .bar img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bar-half { position: absolute; inset: 0 50% 0 0; overflow: hidden; }
@@ -352,12 +355,12 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 .left strong {
   display: block;
   font-family: var(--font-display);
-  font-size: min(19cqw, 30cqh);
+  font-size: min(18cqw, 30cqh);
   line-height: 1.05;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
 }
-.sms-box { position: absolute; inset: 44cqh 0 0; display: grid; place-items: center; }
+.sms-box { position: absolute; inset: 52cqh 0 0; display: grid; place-items: center; }
 .sms {
   grid-area: 1 / 1;
   display: flex;

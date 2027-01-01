@@ -17,7 +17,7 @@ export default function DialedMoment({ t, live }: MomentProps) {
   const onFace = useCallback((i: number) => setWorn(([, now]) => [now, i]), []);
   const zoom = useTransform(t, (v) => 1.9 - 0.9 * seg(v, 0, 0.36));
   const dim = useTransform(t, (v) => seg(v, 0.42, 0.62) * 0.56);
-  const y = useTransform(t, (v) => `${(1 - seg(v, 0.4, 0.7)) * 125}cqh`);
+  const y = useTransform(t, (v) => `${(1 - seg(v, 0.38, 0.7)) * 95}svh`);
   const rotate = useTransform(t, (v) => (1 - seg(v, 0.4, 0.72)) * 16);
   const scale = useTransform(t, (v) => 0.8 + 0.2 * seg(v, 0.4, 0.74));
   const name = useTransform(t, (v) => seg(v, 0.66, 0.78));

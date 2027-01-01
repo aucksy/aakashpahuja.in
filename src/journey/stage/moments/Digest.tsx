@@ -4,13 +4,13 @@ import { Phones, seg, type Clock, type MomentProps } from './kit';
 
 // A storm of notifications, pulled into one calm card.
 
-const NOISE = ['Flash sale ends tonight', 'Someone liked your photo', 'Your energy is full, play now', 'Rate your last order', 'Breaking news', 'Price drop on your list', '3 new jobs for you', 'You have a memory from 2021', 'Your cart misses you', 'People you may know', 'Free coins are waiting', 'Weekend offers are here', 'New video from a channel', 'Your weekly report'];
+const NOISE = ['Flash sale ends tonight', 'Someone liked your photo', 'Your energy is full, play now', 'Rate your last order', 'Breaking news', 'Price drop on your list', '3 new jobs for you', 'A memory from 2021', 'Your cart misses you', 'People you may know', 'Free coins are waiting', 'Weekend offers are here', 'New video from a channel', 'Your weekly report'];
 const SPOT = NOISE.map((_, i) => {
   const r = (n: number) => {
     const s = Math.sin((i + 1) * n) * 43758.5453;
     return s - Math.floor(s);
   };
-  return { x: (i % 2 ? 1 : -1) * (6 + r(12.9) * 22), y: -38 + (i / (NOISE.length - 1)) * 76, r: (r(78.2) - 0.5) * 26, at: 0.01 + ((i * 5) % NOISE.length) * 0.021, c: `hsl(${Math.round(r(3.7) * 360)} 70% 60%)` };
+  return { x: (i % 2 ? 1 : -1) * (6 + r(12.9) * 22), y: -40 + (i / (NOISE.length - 1)) * 98, r: (r(78.2) - 0.5) * 26, at: 0.01 + ((i * 5) % NOISE.length) * 0.021, c: `hsl(${Math.round(r(3.7) * 360)} 70% 60%)` };
 });
 
 function Note({ t, i }: { t: Clock; i: number }) {
