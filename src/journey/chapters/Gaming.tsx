@@ -98,6 +98,14 @@ export default function Gaming() {
       ) : (
         <Portals />
       )}
+      <div className="link-row">
+        <a className="link-pill is-full" href="https://www.youtube.com/@gamingots108" target="_blank" rel="noreferrer">
+          Gaming on the Side on YouTube
+        </a>
+        <a className="link-pill" href="https://www.instagram.com/gamingots108/" target="_blank" rel="noreferrer">
+          @gamingots108 on Instagram
+        </a>
+      </div>
     </Chapter>
   );
 }

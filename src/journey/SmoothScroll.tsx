@@ -22,7 +22,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
 
     const lenis = new Lenis({
       lerp: reduced ? 1 : 0.09,
-      wheelMultiplier: 1,
+      wheelMultiplier: 0.85,
       touchMultiplier: 1.5,
       smoothWheel: !reduced,
       anchors: { offset: 0, onComplete: () => {} },

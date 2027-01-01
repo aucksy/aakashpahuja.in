@@ -273,6 +273,9 @@ class AudioEngine {
   private gain: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private rumbleGain: GainNode | null = null;
+  private fx: GainNode | null = null; // rocket, strings, weights: they play on after the song ends
+  private fxLevel = 0;
+  private strings = new Map<number, AudioBuffer>();
   private freq: Uint8Array<ArrayBuffer> | null = null;
   private grid: BeatGrid | null = null;
   private startCtxTime = 0; // ctx.currentTime at source.start()
@@ -330,6 +333,7 @@ class AudioEngine {
    *  playback start sample-accurately — used so the track's first beat never
    *  arrives before the icon formation has finished (the count-in). */
   async start(volume: number, opts?: { notBeforeMs?: number }): Promise<void> {
+    this.fxLevel = volume;
     try {
       if (!this.ctx) {
         const Ctor = (window.AudioContext ||
@@ -453,10 +457,67 @@ class AudioEngine {
     this.gain.gain.linearRampToValueAtTime(Math.max(0.0001, target), now + seconds);
   }
 
-  /** The rocket engines in the Fitness chapter: low noise under the music. It runs
-   *  through the same volume and mute, and is silent until the music has started. */
+  /** Where the sounds of the scenes go: the visitor's volume and mute, and silence
+   *  until the visitor has switched the sound on. */
+  private scene(): GainNode | null {
+    if (!this.ctx || !this.ready || this.ctx.state !== 'running') return null;
+    if (!this.fx) {
+      this.fx = this.ctx.createGain();
+      this.fx.gain.value = this.fxLevel;
+      this.fx.connect(this.ctx.destination);
+    }
+    return this.fx;
+  }
+
+  /** One guitar string (Karplus-Strong: a burst of noise that goes round and softens). */
+  pluck(hz: number, power: number): void {
+    const to = this.scene();
+    if (!this.ctx || !to || this.fxLevel <= 0) return;
+    let buf = this.strings.get(hz);
+    if (!buf) {
+      const sr = this.ctx.sampleRate;
+      const n = Math.round(sr / hz);
+      buf = this.ctx.createBuffer(1, Math.round(sr * 1.9), sr);
+      const d = buf.getChannelData(0);
+      let low = 0;
+      for (let i = 0; i < n; i++) {
+        low += (Math.random() * 2 - 1 - low) * 0.5;
+        d[i] = low;
+      }
+      for (let i = n; i < d.length; i++) d[i] = (d[i - n] * 0.5 + (i > n ? d[i - n - 1] : 0) * 0.5) * 0.9965;
+      const tail = sr * 0.25;
+      for (let i = 0; i < tail; i++) d[d.length - 1 - i] *= i / tail;
+      this.strings.set(hz, buf);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.42 * Math.min(1, power);
+    src.connect(g).connect(to);
+    src.start();
+  }
+
+  /** Iron that hits the floor. */
+  thud(power: number): void {
+    const to = this.scene();
+    if (!this.ctx || !to || this.fxLevel <= 0) return;
+    const now = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.frequency.setValueAtTime(118, now);
+    o.frequency.exponentialRampToValueAtTime(38, now + 0.2);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.9 * power + 0.01, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+    o.connect(g).connect(to);
+    o.start(now);
+    o.stop(now + 0.45);
+  }
+
+  /** The rocket engines in the Fitness chapter: low noise under the music. */
   rumble(level: number): void {
-    if (!this.ctx || !this.gain || !this.playing) return;
+    const to = this.scene();
+    if (!this.ctx || !to) return;
     if (!this.rumbleGain) {
       if (level <= 0) return;
       const sr = this.ctx.sampleRate;
@@ -476,13 +537,15 @@ class AudioEngine {
       low.frequency.value = 170;
       this.rumbleGain = this.ctx.createGain();
       this.rumbleGain.gain.value = 0;
-      src.connect(low).connect(this.rumbleGain).connect(this.gain);
+      src.connect(low).connect(this.rumbleGain).connect(to);
       src.start();
     }
     this.rumbleGain.gain.setTargetAtTime(Math.max(0, level), this.ctx.currentTime, 0.25);
   }
 
   setVolume(v: number, muted: boolean): void {
+    this.fxLevel = muted ? 0 : v;
+    if (this.ctx && this.fx) this.fx.gain.setTargetAtTime(this.fxLevel, this.ctx.currentTime, 0.05);
     if (!this.playing) return;
     this.fade(muted ? 0 : v, 0.25);
   }
@@ -596,6 +659,8 @@ class AudioEngine {
     this.ctx = null;
     this.gain = null;
     this.rumbleGain = null;
+    this.fx = null;
+    this.strings.clear();
     this.analyser = null;
     this.buffer = null;
     this.grid = null;

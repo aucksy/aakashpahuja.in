@@ -12,7 +12,9 @@ import { follow } from '../follow';
 export const TOTAL_KG = 2_691_645; // Hevy · hevy.com/user/aucksy · given by Aakash, 1 Jan 2027
 /** NASA, SLS Block 1 on the pad with all its fuel: 5.75 million pounds. */
 export const ROCKET_KG = 2_608_000;
-const OVER_T = Math.round((TOTAL_KG - ROCKET_KG) / 1000);
+
+/** NASA asks for a credit. Keep it. */
+const CREDIT = 'Rocket pictures: Artemis I, 16 November 2022. NASA/Joel Kowsky and NASA/Walter Lindblom.';
 
 const PAD = '/assets/moon-pad.webp';
 const IGNITION = '/assets/moon-ignition.webp'; // lined up with PAD, pixel for pixel
@@ -81,7 +83,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     const kg = part('kg');
     const count = part('count');
     const scale = part('scale');
-    const end = part('end');
+    const credit = part('credit');
     const canvas = part<HTMLCanvasElement>('sparks');
     const ctx = canvas.getContext('2d');
     const sprite = sparkSprite();
@@ -165,11 +167,12 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
     };
 
     const paint = (p: number, top: number, bottom: number) => {
-      // Night falls as the stage arrives and lifts as it leaves.
-      const dark = Math.min(smooth(1 - top / (H * 0.6)), smooth((bottom - H * 0.66) / (H * 0.34)));
+      // Night falls as the stage arrives. At the end it stays, and the workout reels
+      // slide over it.
+      const dark = smooth(1 - top / (H * 0.6));
       hold = top > 0 ? -Math.min(top, H) : Math.min(H, Math.max(0, H - bottom));
       night.style.opacity = dark.toFixed(3);
-      setNight('rocket', dark > 0.5);
+      setNight('rocket', dark > 0.5 && bottom > H * 0.5);
 
       // five reps: push, hold, push
       const x = clamp(p / FULL) * REPS;
@@ -194,9 +197,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       text(kg, fmt(kilos));
       text(count, `${Math.round(Math.min(1, f) * 100)}%`);
       show(scale, 1 - smooth((p - LIFT + 0.04) / 0.04));
-      const e = smooth((p - TOP + 0.08) / 0.1);
-      show(end, e);
-      end.style.transform = `translate3d(0,${((1 - e) * 26).toFixed(1)}px,0)`;
+      show(credit, smooth((p - TOP + 0.08) / 0.1));
     };
 
     const load = () => {
@@ -215,7 +216,7 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
       then = now;
       const r = el.getBoundingClientRect();
       const goal = clamp(-r.top / Math.max(1, r.height - H));
-      shown = touch ? follow(shown, goal, ms, 0.2, 0.7) : goal;
+      shown = follow(shown, goal, ms, touch ? 0.19 : 0.24, 0.7);
       const p = shown;
       if (r.top !== last || p !== painted) {
         last = r.top;
@@ -299,11 +300,8 @@ export default function WeighIn({ header }: { header: React.ReactNode }) {
               </p>
               <p className="weigh-note">With its fuel, it weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
             </div>
-            <div data-part="end">
-              <p className="weigh-end">In the gym, I have lifted a Moon rocket.</p>
-              <p className="weigh-note">And {OVER_T} tonnes more.</p>
-            </div>
           </div>
+          <p className="picture-credits" data-part="credit">{CREDIT}</p>
         </div>
       </div>
     </div>
@@ -318,11 +316,9 @@ export function WeighList({ reduced }: { reduced: boolean }) {
       <p className="weigh-kg">
         {fmt(TOTAL_KG)} <small>kg</small>
       </p>
-      <p className="weigh-end">I have lifted a Moon rocket.</p>
-      <p>
-        NASA&rsquo;s new Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes. I have lifted that since 2022, and {OVER_T} tonnes more.
-      </p>
+      <p>NASA&rsquo;s Moon rocket, full of fuel, weighs {fmt(ROCKET_KG / 1000)} tonnes.</p>
       {reduced && <img src={IGNITION} alt="The Moon rocket on its launch pad at night, with the engines starting" loading="lazy" />}
+      {reduced && <p className="picture-credits">{CREDIT}</p>}
     </div>
   );
 }

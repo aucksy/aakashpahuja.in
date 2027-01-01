@@ -43,7 +43,7 @@
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  height: 190vh;
+  height: 240vh;
 }
 .gate-stage {
   position: sticky;
@@ -85,7 +85,7 @@
 /* --- Apps: one full-screen room each, and the next one slides over it -------- */
 /* lvh: the stage also fills the strip that a phone frees when its address bar goes.
    What must stay in sight is placed in svh. */
-.rooms { height: calc(var(--rooms) * 300svh + 100vh); height: calc(var(--rooms) * 300svh + 100lvh); }
+.rooms { height: calc(var(--rooms) * 315svh + 100vh); height: calc(var(--rooms) * 315svh + 100lvh); }
 .apps-stage {
   position: sticky;
   top: 0;
@@ -207,7 +207,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 
 /* A screen that is wider than tall: words left, the moment right. */
 @media (min-aspect-ratio: 1/1) {
-  .rooms { height: calc(var(--rooms) * 210svh + 100lvh); }
+  .rooms { height: calc(var(--rooms) * 310svh + 100lvh); }
   .room { --ex: 0.715; --ey: 0.48; }
   .moment { inset: 6svh 3vw auto 46vw; height: 84svh; }
   .app-copy {
@@ -538,10 +538,10 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 
 /* --- Fitness: the weigh-in -------------------------------------------------- */
 /* A night scene in both worlds, so its words are always light. */
-.weigh { height: 460vh; }
+.weigh { height: 640vh; }
 @media (pointer: coarse) {
-  .weigh { height: 700vh; }
-  .gate { height: 240vh; }
+  .weigh { height: 735vh; }
+  .gate { height: 252vh; }
 }
 .weigh-stage {
   position: sticky;
@@ -604,8 +604,7 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 .weigh-cap { text-shadow: 0 0 16px #030304, 0 0 30px #030304; }
 .weigh-cap > * { visibility: hidden; }
 .weigh-cap > [data-part='scale'] { position: absolute; left: 22px; right: 22px; bottom: calc(max(70px, 8svh) + 100lvh - 100svh); }
-.weigh-count,
-.weigh-end {
+.weigh-count {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
@@ -615,7 +614,6 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   text-wrap: balance;
 }
 .weigh-count span { color: #ffa36b; font-variant-numeric: tabular-nums; }
-.weigh-cap > [data-part='end'] { margin-top: 14px; }
 .weigh-note {
   margin: 10px auto 0;
   max-width: 34ch;
@@ -642,7 +640,6 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
 .weigh-stage[data-wide='true'] .weigh-cap { display: grid; width: min(46vw, 760px); }
 .weigh-stage[data-wide='true'] .weigh-cap > * { position: static; grid-area: 1 / 1; margin: 0; }
 .weigh-stage[data-wide='true'] .weigh-count { font-size: clamp(24px, min(3.1vw, 8svh), 58px); }
-.weigh-stage[data-wide='true'] .weigh-end { font-size: clamp(28px, min(4.3vw, 10svh), 82px); line-height: 0.98; }
 .weigh-stage[data-wide='true'] .weigh-note { margin-left: 0; max-width: 60ch; }
 .weigh-list { text-align: center; }
 .weigh-list img { display: block; width: min(100%, 560px); margin: 24px auto 40px; border-radius: 20px; }
@@ -651,10 +648,202 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   max-width: 78ch;
   text-align: center;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--muted);
 }
-.picture-credits a { color: inherit; }
+.weigh-copy .picture-credits {
+  position: absolute;
+  inset: auto 76px calc(16px + 100lvh - 100svh); /* between the sound and light switches */
+  margin: 0 auto;
+  visibility: hidden;
+  font-size: 12px;
+  text-wrap: balance;
+  color: rgba(244, 241, 255, 0.78);
+  text-shadow: 0 0 8px #030304, 0 0 16px #030304;
+}
+
+/* --- Links as buttons --------------------------------------------------------- */
+.link-pill {
+  --pill: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1.5px solid color-mix(in srgb, var(--pill) 42%, transparent);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--pill);
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.25s;
+}
+.link-pill:hover { transform: translateY(-2px); border-color: var(--pill); }
+.link-pill.is-full { background: var(--pill); border-color: transparent; color: var(--pill-ink, #fff); }
+.link-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.link-row .link-pill.is-full { --pill: #e5262b; }
+
+/* --- Full-screen night scenes: the workout reels, guitar and singing ----------- */
+.night-scene {
+  z-index: 1;
+  --ink: #f4f1ff;
+  color: var(--ink);
+  background: var(--night);
+  border-radius: 28px 28px 0 0;
+}
+.night-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: clip;
+  border-radius: inherit;
+  background: var(--night);
+}
+.night-stage > canvas,
+.lift-shake > canvas { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
+.night-foot {
+  position: absolute;
+  z-index: 6;
+  inset: auto 0 calc(78px + 100lvh - 100svh);
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.night-foot > * { pointer-events: auto; }
+.night-foot .link-pill:not(.is-full) { background: rgba(8, 6, 12, 0.72); }
+.reel-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 18px 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #120a10;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+}
+.reel-play::before,
+.sing-watch::before { content: ''; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
+
+/* the workout reels */
+.lift { --night: #0a0504; height: calc(100lvh + 210svh); }
+.lift-shake,
+.lift-flash { position: absolute; inset: 0; will-change: transform, opacity; }
+.lift-shake > canvas { height: 100%; z-index: 4; }
+.lift-flash { background: radial-gradient(75% 52% at 50% 84%, rgba(255, 112, 56, 0.72), transparent); opacity: 0.34; }
+.lift-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50svh - 0.56em);
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(51vw, 104svh);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ff6a3d;
+  will-change: transform;
+}
+.lift-card {
+  position: absolute;
+  z-index: 2;
+  width: min(61vw, 37svh);
+  aspect-ratio: 9 / 16;
+  color: inherit;
+  text-decoration: none;
+  will-change: transform;
+}
+.lift-card:nth-of-type(1) { left: 5vw; top: 8svh; }
+.lift-card:nth-of-type(2) { right: 5vw; top: 24svh; z-index: 3; }
+.lift-card > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 34px 60px -14px rgba(0, 0, 0, 0.75);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lift-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lift-card:hover > span { transform: translateY(-10px) scale(1.025); }
+.lift-card .reel-play { position: absolute; left: 14px; bottom: 14px; }
+.lift-card:nth-of-type(1) .reel-play { bottom: auto; top: 14px; }
+
+/* guitar and singing: on a phone each picture is the whole screen */
+.sing { --night: #07040b; height: calc(100lvh + 400svh); }
+.sing-stage { touch-action: pan-y; }
+.sing-card { position: absolute; inset: 0; }
+.sing-band { position: absolute; left: 0; width: 100%; overflow: hidden; will-change: transform; }
+.sing-band img { position: absolute; left: 0; width: 100%; max-width: none; object-fit: cover; }
+.sing-hit { position: absolute; inset: 0 0 52%; }
+.sing-hit .reel-play { display: none; }
+.sing-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(rgba(7, 4, 11, 0.72), transparent 17%, transparent 48%, rgba(7, 4, 11, 0.5) 62%, rgba(7, 4, 11, 0.94) 82%);
+}
+.sing-stage > canvas { z-index: 4; }
+.sing-head {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 calc(146px + 100lvh - 100svh);
+  text-align: center;
+  pointer-events: none;
+}
+.sing-head > div { position: absolute; left: 0; right: 0; bottom: calc(100svh - 146px - max(74px, 9.5svh)); justify-content: center; margin: 0 !important; }
+.sing-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(10.6vw, 62px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.sing-watch { --pill: #ff5db1; --pill-ink: #1c0512; gap: 10px; }
+
+@media (min-aspect-ratio: 1/1) {
+  .night-foot { bottom: max(22px, 3.4svh); }
+  .lift-card { width: min(43svh, 30vw); }
+  .lift-card:nth-of-type(1) { left: calc(50vw - min(43svh, 30vw) - 1.2vw); top: 6svh; }
+  .lift-card:nth-of-type(2) { right: calc(50vw - min(43svh, 30vw) - 1.2vw); top: 10svh; }
+  .lift-card:nth-of-type(1) .reel-play { top: auto; bottom: 14px; }
+
+  .sing-cards { position: absolute; inset: 0; }
+  .sing-card { --w: min(39.4svh, 26vw); inset: 17svh auto auto calc(50vw - 1.5 * var(--w) - 1.4vw); width: var(--w); height: calc(var(--w) * 16 / 9); }
+  .sing-card:nth-child(2) { translate: calc(var(--w) + 1.4vw) 0; }
+  .sing-card:nth-child(3) { translate: calc(2 * var(--w) + 2.8vw) 0; }
+  .sing-band:first-child { border-radius: 24px 24px 0 0; }
+  .sing-band:nth-child(7) { border-radius: 0 0 24px 24px; }
+  .sing-hit { inset: 0; z-index: 5; }
+  .sing-hit .reel-play { display: inline-flex; position: absolute; left: 16px; bottom: 16px; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .sing-hit:hover .reel-play { transform: scale(1.08); }
+  .sing-scrim { display: none; }
+  .sing-watch { display: none; }
+  .sing-head { inset: 4.4svh 0 auto; }
+  .sing-head > div { position: static; margin-bottom: 1.2svh !important; }
+  .sing-head h2 { font-size: clamp(28px, 7.2svh, 84px); }
+}
+
+/* less motion: everything stands */
+.night-scene.is-still { height: auto; }
+.is-still .night-stage { position: relative; }
+.sing.is-still .night-stage { height: auto; padding: 120px 0 170px; }
+.sing.is-still .sing-head { position: static; margin-bottom: 34px; }
+.sing.is-still .sing-head > div { position: static; margin-bottom: 14px !important; }
+.sing.is-still .sing-cards { position: static; display: grid; gap: 16px; justify-content: center; grid-template-columns: repeat(auto-fit, minmax(0, 300px)); padding: 0 18px; }
+.sing.is-still .sing-card { position: relative; inset: auto; translate: none; width: auto; height: auto; aspect-ratio: 9 / 16; }
+.sing-whole { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+.sing.is-still .sing-hit { inset: 0; }
+.sing.is-still .sing-hit .reel-play { display: inline-flex; position: absolute; left: 14px; bottom: 14px; }
+.sing.is-still .sing-scrim,
+.sing.is-still .sing-watch { display: none; }
 
 /* --- Gaming: the portals ---------------------------------------------------- */
 /* Four slanted panels lie over each other. Opening one only slides the others
@@ -792,4 +981,11 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   .note { width: 196px; height: 40px; margin: -20px 0 0 -84px; padding: 0 11px; font-size: 12.5px; border-radius: 13px; }
   .note i { width: 17px; height: 17px; border-radius: 6px; }
   .job-size strong { font-size: 64px; }
+  .night-foot { inset: auto 20px 14px auto; padding: 0; }
+  .lift .night-foot,
+  .sing .night-foot { right: 64px; }
+  .link-pill { min-height: 42px; padding: 0 16px; font-size: 14px; }
+  .sing-head { inset: 14px auto auto 64px; text-align: left; }
+  .sing-head > div { display: none !important; }
+  .sing-head h2 { font-size: 26px; }
 }

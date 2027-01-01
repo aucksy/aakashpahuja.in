@@ -29,8 +29,8 @@ const MOMENTS: Record<AppEntry['moment'], ComponentType<MomentProps>> = {
 };
 
 const N = APPS.length;
-// A room is 300svh of scroll on a phone: a third of it slides the next card up,
-// so the card moves exactly as fast as the finger.
+// A third of a room's scroll slides the next card up, so the card moves about as
+// fast as the finger (a room is 315svh on a phone).
 const SLIDE = 1 / 3;
 const PLAY = 0.62; // the moment is over here, then it rests
 
@@ -105,7 +105,7 @@ function Stage() {
   const calm = useMotionValue(0);
   const touch = isTouch();
   useAnimationFrame((_, dt) => {
-    if (touch) calm.set(follow(calm.get(), pos.get(), dt, 0.5, 1.3));
+    calm.set(follow(calm.get(), pos.get(), dt, touch ? 0.475 : 0.6, 1.3));
   });
   const [active, setActive] = useState(0);
   useMotionValueEvent(pos, 'change', (v) => setActive(Math.max(0, Math.min(N - 1, Math.floor(v + SLIDE / 2)))));
@@ -127,7 +127,7 @@ function Stage() {
     <div ref={ref} className="bleed rooms" style={{ '--rooms': N } as CSSProperties}>
       <div className="apps-stage">
         {/* the pictures of a room load before it comes */}
-        {near && APPS.map((a, i) => <Room key={a.name} app={a} index={i} pos={pos} play={touch ? calm : pos} active={i === active} />)}
+        {near && APPS.map((a, i) => <Room key={a.name} app={a} index={i} pos={pos} play={calm} active={i === active} />)}
         <nav className="apps-dock" aria-label="Apps">
           {APPS.map((a, i) => (
             <button key={a.name} type="button" onClick={() => go(i)} aria-label={`Show ${a.name}`} aria-current={i === active} style={{ '--accent-app': a.accent } as CSSProperties}>

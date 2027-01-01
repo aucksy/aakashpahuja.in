@@ -6,6 +6,7 @@ const LINKS = [
   { label: 'Email', value: 'connect@aakashpahuja.in', href: 'mailto:connect@aakashpahuja.in', accent: 'var(--cyan)' },
   { label: 'LinkedIn', value: 'linkedin.com/in/aakashpahuja', href: 'https://www.linkedin.com/in/aakashpahuja/', accent: 'var(--blue)' },
   { label: 'Instagram', value: '@aakashpahuja108', href: 'https://instagram.com/aakashpahuja108', accent: 'var(--magenta)' },
+  { label: 'Gaming', value: 'youtube.com/@gamingots108', href: 'https://www.youtube.com/@gamingots108', accent: 'var(--violet)' },
   { label: 'Hevy', value: 'hevy.com/user/aucksy', href: 'https://hevy.com/user/aucksy', accent: 'var(--coral)' },
 ];
 
@@ -57,8 +58,8 @@ export default function Contact() {
           </h2>
         </Reveal>
 
-        {/* Email alone on the first line; the three social links in a row
-            beneath, in order LinkedIn · Instagram · Hevy (§ user). */}
+        {/* Email alone on the first line; the four social links in a row
+            beneath, in order LinkedIn · Instagram · Gaming · Hevy (§ user). */}
         <div style={{ display: 'flex', justifyContent: 'center', margin: '48px 0 0' }}>
           {renderCard(LINKS[0], 0.1)}
         </div>
