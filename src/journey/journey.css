@@ -282,6 +282,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 .phones {
   --phone-h: min(104cqh, 124cqw);
   --gap: 60%;
+  z-index: 10; /* over the deck of outfits */
   position: absolute;
   inset: 0;
   display: grid;

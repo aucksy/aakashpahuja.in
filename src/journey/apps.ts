@@ -54,7 +54,7 @@ export const APPS: AppEntry[] = [
     moment: 'spends',
     accent: 'var(--spends)',
     tag: "Know what's actually left.",
-    desc: 'It reads your bank messages and adds them up for you.',
+    desc: 'It reads your bank messages and adds them up.',
     icon: '/assets/icon-spends-rounded.webp',
     screens: ['/assets/spends-home.webp', '/assets/spends-analytics.webp', '/assets/spends-recurring.webp', '/assets/spends-settings.webp'],
     link: askToTest('Spends'),
