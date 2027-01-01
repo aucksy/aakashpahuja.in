@@ -276,6 +276,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   place-items: center;
 }
 .phones[data-count='2'] { --gap: 92%; }
+.phones[data-count='4'] { --gap: 50%; }
 .phones[data-count='5'] { --gap: 41%; }
 .phones > * {
   grid-area: 1 / 1;
@@ -505,7 +506,7 @@ html[data-theme='light'][data-night] .chapter-rail span { color: #dfe3f2 !import
 .job-size strong {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(64px, 11vw, 168px);
+  font-size: clamp(64px, 8.6vw, 140px);
   line-height: 0.9;
   letter-spacing: -0.03em;
   color: var(--ink);
@@ -618,6 +619,7 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   padding: 0 0 0 clamp(54px, 10.4vw, 190px);
   text-align: left;
 }
+.weigh-stage[data-wide='true'] .weigh-line { left: 27%; width: 58%; }
 .weigh-stage[data-wide='true'] .weigh-head > :first-child { justify-content: flex-start; }
 .weigh-stage[data-wide='true'] .weigh-kg { font-size: clamp(44px, min(7.1vw, 17svh), 136px); margin-top: 6px; }
 .weigh-stage[data-wide='true'] .weigh-cap { display: grid; width: min(46vw, 760px); }
