@@ -1,0 +1,545 @@
+/* The journey's big set-pieces. House rule: whatever moves, moves by transform
+   and opacity only, so the video behind it never costs a repaint. */
+
+/* Breaks out of the centred column to the full width of the screen. */
+.bleed {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+/* --- Hero: type the size of the window, words that fly apart -------------- */
+.hero-wide {
+  --gutter: 22px;
+  width: min(1320px, 100vw - 2 * var(--gutter));
+  margin-left: calc(50% - min(660px, 50vw - var(--gutter)));
+}
+@media (min-width: 761px) {
+  .hero-wide { --gutter: 54px; }
+}
+@media (min-width: 1181px) {
+  .hero-wide { --gutter: 150px; }
+}
+.hero-line {
+  max-width: 10.4em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(42px, min(8.4vw, 14.6vh), 148px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.hero-line > span {
+  display: inline-block;
+  margin-right: 0.24em;
+  will-change: transform, opacity;
+}
+.hero-line > span > span {
+  display: inline-block;
+}
+
+/* --- Gates: Work / Play --------------------------------------------------- */
+.gate {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: 190vh;
+}
+.gate-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: clip;
+}
+.gate-word {
+  padding: 0 0.06em 0.06em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(120px, 30vw, 560px);
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  will-change: transform, opacity;
+}
+.gate-sub {
+  margin-top: 26px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(18px, 2vw, 28px);
+  color: var(--ink);
+}
+.gate[data-still='true'] {
+  height: 70vh;
+}
+.gate[data-still='true'] .gate-stage {
+  position: static;
+  height: 70vh;
+}
+
+/* --- Apps: the pinned stage ------------------------------------------------ */
+.apps-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: clip;
+}
+.stage-app {
+  position: absolute;
+  inset: 0;
+}
+.stage-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(46vw 48vh at 72% 48%, color-mix(in srgb, var(--accent-app) 46%, transparent), transparent 100%),
+    radial-gradient(30vw 40vh at 8% 55%, color-mix(in srgb, var(--accent-app) 16%, transparent), transparent 100%);
+}
+.stage-copy {
+  position: absolute;
+  left: max(150px, calc(50vw - 600px));
+  top: 0;
+  bottom: 70px;
+  width: min(37vw, 560px);
+  display: grid;
+  align-content: center;
+}
+.stage-device {
+  position: absolute;
+  left: 50vw;
+  right: 2vw;
+  top: 0;
+  bottom: 66px;
+  display: grid;
+  place-items: center;
+  perspective: 1500px;
+}
+@media (max-width: 1180px) {
+  .stage-copy { left: 40px; width: 42vw; }
+}
+
+.app-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 17px;
+  margin-bottom: 22px;
+}
+.app-copy h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(46px, min(6.2vw, 12vh), 104px);
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+}
+.app-tag {
+  margin: 16px 0 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(19px, 1.75vw, 27px);
+  line-height: 1.25;
+  color: var(--accent-app);
+  text-wrap: balance;
+}
+html[data-theme='light'] .app-tag {
+  color: color-mix(in srgb, var(--accent-app) 55%, #1a1022);
+}
+.app-desc {
+  margin: 14px 0 0;
+  max-width: 52ch;
+  font-size: clamp(15.5px, 1.15vw, 18px);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--ink) 84%, transparent);
+  text-wrap: pretty;
+}
+.app-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  margin-top: 24px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--accent-app);
+  color: #120a06;
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.app-link:hover { transform: translateY(-2px) scale(1.03); }
+.app-link:active { transform: scale(0.98); }
+
+.apps-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 22px;
+  background: rgba(9, 12, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.apps-dock button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.35s;
+}
+.apps-dock img { width: 38px; height: 38px; border-radius: 10px; }
+.apps-dock button:hover { opacity: 1; transform: translateY(-4px); }
+.apps-dock button[aria-current='true'] {
+  opacity: 1;
+  transform: translateY(-8px) scale(1.16);
+}
+
+/* Devices */
+.device-phone {
+  position: relative;
+  height: var(--phone-h);
+  aspect-ratio: 9 / 19.6;
+  border-radius: calc(var(--phone-h) * 0.058);
+  overflow: hidden;
+  background: #05060b;
+  border: 3px solid #262c3d;
+  box-shadow: 0 40px 70px -24px rgba(0, 0, 0, 0.85);
+}
+.device-phone img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.device-phone img[data-on='true'] { opacity: 1; }
+
+.fan {
+  --phone-h: min(74vh, 46vw);
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+}
+.fan > * { grid-area: 1 / 1; }
+.fan-front { transform: translateZ(60px); }
+.fan-left { transform: translate3d(-64%, 3%, -130px) rotateY(32deg) rotateZ(-4deg); }
+.fan-right { transform: translate3d(64%, 3%, -130px) rotateY(-32deg) rotateZ(4deg); }
+.fan-left::after,
+.fan-right::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 11, 0.34);
+}
+
+.orbit {
+  --size: min(80vh, 46vw);
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform-style: preserve-3d;
+}
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  animation: orbit-turn 64s linear infinite;
+}
+.orbit-ring span {
+  --a: calc(360deg / var(--of) * var(--n));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--size) * 0.19);
+  height: calc(var(--size) * 0.19);
+  margin: calc(var(--size) * -0.095);
+  transform: rotate(var(--a)) translateY(calc(var(--size) * -0.4)) rotate(calc(var(--a) * -1));
+}
+.orbit-ring img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  animation: orbit-turn 64s linear infinite reverse;
+}
+.orbit[data-live='false'] .orbit-ring,
+.orbit[data-live='false'] .orbit-ring img { animation-play-state: paused; }
+@keyframes orbit-turn {
+  to { transform: rotate(360deg); }
+}
+.watch {
+  position: absolute;
+  inset: 24%;
+  transform: translateZ(70px);
+}
+.watch-strap {
+  position: absolute;
+  left: 19%;
+  right: 19%;
+  top: -34%;
+  bottom: -34%;
+  border-radius: 24px;
+  background: linear-gradient(90deg, #0b0d14, #232838 18%, #171b27 50%, #232838 82%, #0b0d14);
+  mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+}
+.watch-crown {
+  position: absolute;
+  right: -3.5%;
+  top: 43%;
+  width: 7%;
+  height: 14%;
+  border-radius: 5px;
+  background: linear-gradient(#8d95a8, #e6eaf4 40%, #5d6476);
+}
+.watch-case {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #6c7386, #f1f4fb 12%, #7a8194 26%, #2c3140 44%, #c6ccdb 58%, #4a5062 74%, #6c7386);
+  box-shadow: 0 34px 60px -18px rgba(0, 0, 0, 0.85);
+}
+.watch-case::before {
+  content: '';
+  position: absolute;
+  inset: 3.4%;
+  border-radius: 50%;
+  background: #04050a;
+}
+.watch-case img {
+  position: absolute;
+  inset: 5.5%;
+  width: 89%;
+  height: 89%;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.7s ease, transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.watch-case img[data-on='true'] { opacity: 1; transform: none; }
+
+/* Stacked apps: phones and reduced motion */
+.stacked-app {
+  position: relative;
+  padding: 12vh 0 6vh;
+}
+.stacked-app::before {
+  content: '';
+  position: absolute;
+  inset: 30% -22px 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-app) 34%, transparent), transparent);
+}
+.stacked-app > * { position: relative; }
+.stacked-app .app-copy h3 { font-size: clamp(44px, 14.5vw, 84px); }
+.stacked-device {
+  display: grid;
+  place-items: center;
+  margin-top: 44px;
+  perspective: 1100px;
+}
+.stacked-device .fan { --phone-h: min(116vw, 62vh); }
+.stacked-device .fan-left { transform: translate3d(-46%, 4%, -120px) rotateY(30deg) rotateZ(-4deg); }
+.stacked-device .fan-right { transform: translate3d(46%, 4%, -120px) rotateY(-30deg) rotateZ(4deg); }
+.stacked-device .orbit { --size: min(94vw, 560px); }
+
+/* --- Fitness: the weigh-in -------------------------------------------------- */
+.weigh { height: 640vh; }
+.weigh-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  padding: clamp(64px, 9vh, 96px) 0 clamp(20px, 4vh, 44px);
+  text-align: center;
+}
+.weigh-head > :first-child { justify-content: center; margin-bottom: 10px !important; }
+.weigh-since {
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 21px);
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+.weigh-kg {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(54px, min(11.5vw, 19vh), 190px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.weigh-kg small {
+  margin-left: 0.12em;
+  font-size: 0.34em;
+  letter-spacing: 0;
+  color: var(--coral);
+}
+.weigh-stage canvas {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin: clamp(8px, 2vh, 20px) 0;
+}
+.weigh-cap { min-height: 5.6em; padding: 0 22px; }
+.weigh-count {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(27px, 3.9vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+.weigh-count span:first-child {
+  color: var(--coral);
+  font-variant-numeric: tabular-nums;
+}
+.weigh-note {
+  margin: 8px auto 0;
+  max-width: 54ch;
+  font-size: clamp(15px, 1.3vw, 19px);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  text-wrap: balance;
+}
+.weigh-list ul { list-style: none; margin: 30px 0 60px; padding: 0; display: grid; gap: 26px; font-size: 18px; }
+.weigh-list li img { display: block; height: 84px; margin-bottom: 8px; }
+.picture-credits {
+  margin: 0 auto 14vh;
+  max-width: 78ch;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.picture-credits a { color: inherit; }
+
+/* --- Gaming: the portals ---------------------------------------------------- */
+/* Four slanted panels lie over each other. Opening one only slides the others
+   along (transform), nothing is resized. */
+.portals {
+  --n: 15vw;
+  --open: 55vw;
+  --slant: 7vw;
+  height: min(76vh, 760px);
+  margin-top: 40px;
+  overflow: clip;
+}
+.portal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--open) + var(--slant));
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--glow);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%);
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.portal:first-child { clip-path: none; }
+.portal:focus-visible { outline: none; }
+.portal-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #07080f;
+  clip-path: polygon(calc(var(--slant) + 4px) 0, 100% 0, 100% 100%, 4px 100%);
+}
+.portal:focus-visible .portal-in { clip-path: polygon(calc(var(--slant) + 10px) 0, 100% 0, 100% 100%, 10px 100%); }
+.portal:first-child .portal-in { clip-path: none; }
+.portal-in img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.portal-in::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 5, 10, 0.94), rgba(4, 5, 10, 0.5) 26%, rgba(4, 5, 10, 0) 56%);
+}
+.portal-shade {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 11, 0.44);
+  transition: opacity 0.6s ease;
+}
+.portal[data-open='true'] .portal-shade { opacity: 0; }
+.portal-text {
+  position: absolute;
+  z-index: 1;
+  left: clamp(26px, 3.4vw, 56px);
+  bottom: clamp(24px, 4vh, 44px);
+  transition: opacity 0.4s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.portal-text b {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(40px, 5.4vw, 92px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.portal-text span {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(16px, 1.4vw, 21px);
+  font-weight: 500;
+  color: var(--glow);
+}
+.portal-text.is-small { max-width: calc(var(--n) - 40px); }
+.portal-text.is-small b { font-size: clamp(19px, 1.8vw, 28px); line-height: 1.05; letter-spacing: -0.01em; }
+.portal[data-open='true'] .is-small,
+.portal[data-open='false'] .is-large { opacity: 0; }
+.portal[data-open='false'] .is-large { transform: translateX(40px); }
+
+.portal-stack { display: grid; gap: 14px; margin-top: 30px; }
+.portal-card {
+  position: relative;
+  height: 62vh;
+  overflow: hidden;
+  clip-path: polygon(0 7vw, 100% 0, 100% calc(100% - 7vw), 0 100%);
+}
+.portal-card + .portal-card { margin-top: -6vw; }
+.portal-card img {
+  position: absolute;
+  left: 0;
+  top: -12%;
+  width: 100%;
+  height: 124%;
+  object-fit: cover;
+}
+.portal-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(4, 5, 10, 0.95), rgba(4, 5, 10, 0.45) 34%, rgba(4, 5, 10, 0) 62%);
+}
+.portal-card .portal-text { left: 22px; bottom: calc(7vw + 22px); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring, .orbit-ring img { animation: none !important; }
+}

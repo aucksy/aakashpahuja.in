@@ -14,6 +14,14 @@ export default function ParallelDOM() {
         <h2>Apps I've shipped</h2>
         <ul>
           <li>
+            <strong>MettleUp</strong> (<a href="https://mettleup.fit">mettleup.fit</a>) — a gym workout
+            tracker that shows what you lifted in your previous workout beside every set and suggests the
+            weight for this one. Gyms use it for check-ins, plans and trainer workouts.
+          </li>
+          <li>
+            <strong>Dialed</strong> — living watch faces for Wear OS. Choose one on your phone and tap to wear it.
+          </li>
+          <li>
             <strong>Spends</strong> — a remaining-salary tracker for credit-card users: Smart
             Cycle budgets by salary and each card's billing cycle, reads bank SMS on-device
             (~25 Indian banks), recurring on autopilot, encrypted Drive backup.
@@ -30,11 +38,6 @@ export default function ParallelDOM() {
           <li>
             <strong>Pause</strong> — a minimal doom-scroll interrupter that shows a brief
             full-screen overlay after continuous time in a chosen app. No accounts, no analytics.
-          </li>
-          <li>
-            <strong>Forge AI</strong> — a workout and calorie tracker you talk to: conversational
-            logging, a progressive-overload coach that programs the next session, fully offline
-            or bring a Claude / OpenAI key.
           </li>
         </ul>
       </section>
@@ -59,7 +62,7 @@ export default function ParallelDOM() {
 
       <section aria-label="Beyond work">
         <h2>Beyond work</h2>
-        <p>Fitness: lifted 9,775 kg since 2022 (tracked on Hevy).</p>
+        <p>Fitness: lifted 2,691,645 kg since 2022 (tracked on Hevy).</p>
         <p>Guitar &amp; singing; gaming — Elden Ring, Black Myth: Wukong, God of War, Phantom Blade Zero.</p>
       </section>
 

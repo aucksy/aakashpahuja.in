@@ -1,4 +1,4 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { useExperience } from '@/store/useExperience';
 import { audio } from '@/audio/AudioEngine';
 import { loadSignal } from './loadSignal';
@@ -37,6 +37,21 @@ export default function Landing() {
   const hasWebGL = useExperience((s) => s.hasWebGL);
   const phase = useExperience((s) => s.phase);
 
+  // The fly-through runs on the compositor; give it two frames to start before
+  // React does the heavy work of mounting the journey, so neither can stall it.
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    if (phase !== 'world') return;
+    let b = 0;
+    const a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => setArrived(true));
+    });
+    return () => {
+      cancelAnimationFrame(a);
+      cancelAnimationFrame(b);
+    };
+  }, [phase]);
+
   // Warm the track bytes so the Enter gesture has near-zero latency (§11, §21).
   useEffect(() => {
     void audio.preload();
@@ -73,16 +88,25 @@ export default function Landing() {
     <>
       {/* z:0 — the cinematic world video (city / beach) behind everything */}
       <WorldBackdrop />
-      {/* z:1 — the glass canvas; dissolves at world to reveal the video */}
-      <Suspense fallback={<GlassLoader />}>
-        <RippleGlass />
-      </Suspense>
+      {/* z:1 — the glass canvas; at world the visitor flies through it */}
+      <div className="glass-stage" data-open={phase === 'world'}>
+        <Suspense fallback={<GlassLoader />}>
+          <RippleGlass />
+        </Suspense>
+      </div>
+      {phase === 'world' && (
+        <div className="portal-light" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       <EnterControls />
       {/* The journey (Lenis + all its chapters + their canvas loops) is NOT
           mounted until we're in the world — so nothing competes with the
           overture / dance / beat-sync for frame budget. The landing runs alone,
           exactly as it did before the journey existed. */}
-      {phase === 'world' && <Journey />}
+      {arrived && <Journey />}
     </>
   );
 }

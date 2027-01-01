@@ -10,10 +10,14 @@ export default function Chapter({
   id,
   label,
   children,
+  pinned = false,
 }: {
   id: string;
   label: string;
   children: ReactNode;
+  /** Holds a sticky stage taller than the screen: no padding, and it counts as
+   *  active as soon as it owns the centre of the screen. */
+  pinned?: boolean;
 }) {
   const setActiveChapter = useExperience((s) => s.setActiveChapter);
   return (
@@ -21,9 +25,9 @@ export default function Chapter({
       id={id}
       aria-label={label}
       data-chapter={id}
-      style={sectionStyle}
+      style={pinned ? { position: 'relative' } : sectionStyle}
       onViewportEnter={() => setActiveChapter(id)}
-      viewport={{ amount: 0.5 }}
+      viewport={{ margin: '-49% 0px -49% 0px' }}
     >
       {children}
     </motion.section>

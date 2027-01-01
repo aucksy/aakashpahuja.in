@@ -26,13 +26,16 @@
   --glass-fill: rgba(255, 255, 255, 0.045);
   --glass-border: rgba(255, 255, 255, 0.09);
   --glass-blur: 22px;
+  /* Cards over the moving world: solid enough to read without a live blur. */
+  --card-fill: rgba(12, 16, 29, 0.78);
 
   /* App accent hues (per-chapter, §06) */
   --spends: #37d29b;
   --colorcloset: #e8c07d;
   --digest: #8b7bf7;
   --pause: #b7a8ff;
-  --forgeai: #ef7638;
+  --mettleup: #ff7a3d;
+  --dialed: #e9b949;
 
   /* Type scale (fluid clamp, §07: 104/58/40/26/20/16/13) */
   --fs-display: clamp(44px, 9vw, 104px);
@@ -60,6 +63,7 @@ html[data-theme='light'] {
   --dim: rgba(35, 26, 46, 0.52);
   --glass-fill: rgba(255, 255, 255, 0.5);
   --glass-border: rgba(35, 26, 46, 0.14);
+  --card-fill: rgba(255, 249, 242, 0.84);
   /* accents deepen in daylight so kickers/links keep AA contrast on sand/sky */
   --cyan: #0e7c8c;
   --violet: #6a52dd;
@@ -112,6 +116,93 @@ html.lenis body {
 }
 .lenis.lenis-stopped {
   overflow: clip;
+}
+
+/* The browser's own scroll bar is hidden: it used to appear the moment the world
+   opened, which narrowed the page and resized the WebGL canvas mid-transition.
+   The progress line and the chapter rail show where you are. */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- Flying through the glass (landing -> world) ---------------------------
+   transform + opacity only, so the compositor plays it at full rate even while
+   the main thread mounts the journey. */
+.glass-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  transform-origin: 50% 50%;
+}
+.glass-stage[data-open='true'] {
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: glass-through 1.5s cubic-bezier(0.55, 0, 0.2, 1) forwards;
+}
+@keyframes glass-through {
+  0% { transform: scale(1); opacity: 1; }
+  28% { opacity: 1; }
+  82% { opacity: 0; }
+  100% { transform: scale(4.2); opacity: 0; visibility: hidden; }
+}
+
+.world-footage {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.5);
+  transform-origin: 50% 46%;
+}
+.world-footage[data-open='true'] {
+  animation: world-arrive 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes world-arrive {
+  from { transform: scale(1.5); }
+  to { transform: scale(1.001); }
+}
+
+.portal-light {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.portal-light i {
+  grid-area: 1 / 1;
+  width: 46vmin;
+  height: 46vmin;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(closest-side, transparent 70%, color-mix(in srgb, var(--ring) 30%, transparent) 80%, var(--ring) 90%, #fff 93%, var(--ring) 95%, transparent 100%);
+  animation: portal-ring 1.25s cubic-bezier(0.3, 0, 0.3, 1) forwards;
+}
+.portal-light i:nth-child(1) { --ring: #5de5e0; }
+.portal-light i:nth-child(2) { --ring: #8b7bf7; animation-delay: 0.13s; }
+.portal-light i:nth-child(3) { --ring: #ff5db1; animation-delay: 0.26s; }
+@keyframes portal-ring {
+  0% { transform: scale(0.5); opacity: 0; }
+  18% { opacity: 0.95; }
+  100% { transform: scale(5.5); opacity: 0; }
+}
+
+/* Each chapter lights the world in its own colour. */
+.world-tint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  background:
+    radial-gradient(70vw 60vh at 88% 12%, color-mix(in srgb, var(--tint) 34%, transparent), transparent 70%),
+    radial-gradient(60vw 55vh at 6% 92%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%);
+}
+.world-tint[data-on='true'] {
+  opacity: 1;
 }
 
 /* The chapter rail needs room — hide it on narrower viewports (§15). */

@@ -1,48 +1,88 @@
+import { useRef, useState, type CSSProperties } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Kicker, Reveal, h2Style, leadStyle } from '../ui';
+import { useIsMobile } from '@/lib/useIsMobile';
+import { useExperience } from '@/store/useExperience';
 
 interface Game {
   title: string;
   tag: string;
   img: string;
-  pos?: string; // focal point of the art when cropped (default: centre)
-  bg: string; // fallback gradient behind the key art (shows if the image fails)
+  focus: number; // where the hero stands in the OPEN panel, 0 (left) .. 1 (right)
+  pos: string; // crop of the wide art
+  phonePos: string; // crop on a phone
   glow: string;
 }
 
 const GAMES: Game[] = [
-  {
-    title: 'Elden Ring',
-    tag: 'The Lands Between',
-    img: '/assets/game-elden.avif',
-    bg: 'radial-gradient(120% 100% at 70% 20%, rgba(232,192,125,0.5), transparent 60%), linear-gradient(160deg,#1a1206,#0a0a12)',
-    glow: '#e8c07d',
-  },
-  {
-    title: 'Black Myth: Wukong',
-    tag: 'The journey west',
-    img: '/assets/game-wukong.jpg',
-    bg: 'radial-gradient(120% 100% at 30% 30%, rgba(55,210,155,0.4), transparent 55%), radial-gradient(80% 80% at 90% 90%, rgba(255,93,113,0.35), transparent 60%), linear-gradient(160deg,#06140f,#0a0a12)',
-    glow: '#37d29b',
-  },
-  {
-    title: 'God of War',
-    tag: 'The Norse saga',
-    img: '/assets/game-gow.jpg',
-    bg: 'radial-gradient(120% 100% at 60% 25%, rgba(124,155,255,0.45), transparent 60%), linear-gradient(160deg,#081020,#0a0a12)',
-    glow: '#7c9bff',
-  },
-  {
-    title: 'Phantom Blade Zero',
-    tag: 'Sixty-six days to live',
-    img: '/assets/game-phantom.webp',
-    pos: 'center 22%', // keep the hat and face in the wide desktop crop
-    bg: 'radial-gradient(120% 100% at 65% 25%, rgba(217,164,95,0.4), transparent 60%), linear-gradient(160deg,#15110c,#0a0a12)',
-    glow: '#d9a45f',
-  },
+  { title: 'Elden Ring', tag: 'The Lands Between', img: '/assets/game-elden-wide.webp', focus: 0.5, pos: '50% 50%', phonePos: '50% 50%', glow: '#e8c07d' },
+  { title: 'Black Myth: Wukong', tag: 'The journey west', img: '/assets/game-wukong-wide.webp', focus: 0.6, pos: '73% 50%', phonePos: '73% 50%', glow: '#37d29b' },
+  { title: 'God of War', tag: 'The Norse saga', img: '/assets/game-gow-wide.webp', focus: 0.45, pos: '50% 50%', phonePos: '47% 50%', glow: '#9db4ff' },
+  { title: 'Phantom Blade Zero', tag: 'Sixty-six days to live', img: '/assets/game-phantom.webp', focus: 0.5, pos: '50% 22%', phonePos: '50% 22%', glow: '#d9a45f' },
 ];
 
+// Mirrors .portals in journey.css (vw).
+const N = 15;
+const OPEN = 55;
+const SLANT = 7;
+
+/** Desktop: point at a world and it opens; the others slide aside. */
+function Portals() {
+  const [open, setOpen] = useState(0);
+  return (
+    <div className="bleed portals">
+      {GAMES.map((g, i) => {
+        const on = i === open;
+        const x = i * N + (i > open ? OPEN - N : 0) - (i > 0 ? SLANT / 2 : 0);
+        // Closed: slide the picture so its hero stands in the visible strip.
+        const full = OPEN + SLANT;
+        const shift = Math.max(N + SLANT - full, Math.min(0, (N + SLANT) / 2 - g.focus * full));
+        return (
+          <button
+            key={g.title}
+            type="button"
+            className="portal"
+            data-open={on}
+            aria-pressed={on}
+            aria-label={`${g.title}: ${g.tag}`}
+            onPointerEnter={() => setOpen(i)}
+            onFocus={() => setOpen(i)}
+            onClick={() => setOpen(i)}
+            style={{ '--glow': g.glow, transform: `translate3d(${x}vw,0,0)` } as CSSProperties}
+          >
+            <span className="portal-in">
+              <img src={g.img} alt="" loading="lazy" decoding="async" draggable={false} style={{ objectPosition: g.pos, transform: on ? 'none' : `translate3d(${shift}vw,0,0)` }} />
+              <i className="portal-shade" />
+              <span className="portal-text is-small"><b>{g.title}</b></span>
+              <span className="portal-text is-large"><b>{g.title}</b><span>{g.tag}</span></span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Phones: slanted full-width windows, the art drifts behind each one. */
+function PortalCard({ g, still }: { g: Game; still: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['-8%', '8%']);
+  return (
+    <div ref={ref} className="portal-card" style={{ '--glow': g.glow } as CSSProperties}>
+      <motion.img src={g.img} alt="" loading="lazy" decoding="async" draggable={false} style={{ objectPosition: g.phonePos, ...(still ? null : { y }) }} />
+      <div className="portal-text">
+        <b>{g.title}</b>
+        <span>{g.tag}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function Gaming() {
+  const isMobile = useIsMobile();
+  const reduced = useExperience((s) => s.reducedMotion);
   return (
     <Chapter id="gaming" label="Gaming">
       <Kicker n="07" accent="var(--violet)">
@@ -52,43 +92,17 @@ export default function Gaming() {
         <h2 style={{ ...h2Style, maxWidth: '18ch' }}>Worlds the road passes through.</h2>
       </Reveal>
       <Reveal delay={0.05}>
-        <p style={{ ...leadStyle, marginBottom: 30 }}>
+        <p style={leadStyle}>
           The stories I keep returning to — for the direction, the combat, the myth. Four portals along the way.
         </p>
       </Reveal>
-
-      <div style={{ display: 'grid', gap: 18 }}>
-        {GAMES.map((g, i) => (
-          <Reveal key={g.title} y={44} delay={i * 0.04}>
-            <div
-              style={{
-                position: 'relative',
-                height: 'clamp(220px,34vh,320px)',
-                borderRadius: 22,
-                overflow: 'hidden',
-                background: g.bg,
-                border: '1px solid var(--glass-border)',
-                boxShadow: `0 40px 90px -40px ${g.glow}, inset 0 1px 0 rgba(255,255,255,0.06)`,
-              }}
-            >
-              <img
-                src={g.img}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: g.pos ?? 'center' }}
-              />
-              {/* readability scrim — dark at the bottom where the title sits */}
-              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(4,5,10,0.92) 0%, rgba(4,5,10,0.62) 24%, rgba(4,5,10,0.12) 52%, rgba(4,5,10,0) 78%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 'clamp(24px,4vw,44px)' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.24em', textTransform: 'uppercase', color: g.glow, marginBottom: 8, textShadow: '0 2px 12px rgba(0,0,0,0.8)' }}>{g.tag}</div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(30px,5vw,60px)', letterSpacing: '-0.02em', lineHeight: 1, color: '#fff', textShadow: '0 6px 40px rgba(0,0,0,0.75)' }}>{g.title}</div>
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
+      {isMobile ? (
+        <div className="bleed portal-stack">
+          {GAMES.map((g) => <PortalCard key={g.title} g={g} still={reduced} />)}
+        </div>
+      ) : (
+        <Portals />
+      )}
     </Chapter>
   );
 }

@@ -29,10 +29,8 @@ export default function Contact() {
           textDecoration: 'none',
           padding: '16px 24px',
           borderRadius: 16,
-          background: 'var(--glass-fill)',
+          background: 'var(--card-fill)',
           border: '1px solid var(--glass-border)',
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
           minWidth: 200,
         }}
       >

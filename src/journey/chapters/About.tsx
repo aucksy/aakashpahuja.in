@@ -67,8 +67,6 @@ export default function About() {
                 background: 'linear-gradient(rgba(224,207,170,0.38),rgba(224,207,170,0.22))',
                 border: '1px solid rgba(255,255,255,0.16)',
                 borderRadius: 3,
-                backdropFilter: 'blur(3px)',
-                WebkitBackdropFilter: 'blur(3px)',
               }}
             />
             {/* Eager on purpose: lazy-loading made the JPEG start downloading only
@@ -104,10 +102,8 @@ export default function About() {
                     gap: 8,
                     padding: '9px 16px',
                     borderRadius: 999,
-                    background: 'var(--glass-fill)',
+                    background: 'var(--card-fill)',
                     border: '1px solid var(--glass-border)',
-                    backdropFilter: 'blur(14px)',
-                    WebkitBackdropFilter: 'blur(14px)',
                   }}
                 >
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--gold)' }}>{s.n}</span>

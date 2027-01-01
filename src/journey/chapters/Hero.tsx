@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Reveal } from '../ui';
 import { useIsMobile } from '@/lib/useIsMobile';
@@ -6,50 +6,50 @@ import { useExperience } from '@/store/useExperience';
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
-function Words({
-  text,
-  style,
-  delay = 0,
-  accentWord,
-  accentStyle,
-}: {
-  text: string;
-  style: React.CSSProperties;
-  delay?: number;
-  accentWord?: string;
-  accentStyle?: React.CSSProperties;
-}) {
-  const words = text.split(' ');
+// Where each word flies as you leave: [x vw, y vh, turn deg, size].
+const FLIGHT = [
+  [-34, -38, -14, 1.7],
+  [22, -52, 9, 2.2],
+  [-46, -8, -20, 2.5],
+  [10, 26, 7, 1.5],
+  [44, -20, 16, 2.1],
+  [-38, 20, -11, 2.0],
+  [18, -34, 10, 1.6],
+  [-16, 40, -8, 2.3],
+  [38, 30, 13, 2.6],
+];
+
+/** One word: it lands on arrival, and flies past the camera on scroll. */
+function Word({ text, n, accentStyle, out }: { text: string; n: number; accentStyle?: React.CSSProperties; out: MotionValue<number> }) {
+  const [fx, fy, fr, fs] = FLIGHT[n % FLIGHT.length];
+  const x = useTransform(out, (v) => `${fx * v}vw`);
+  const y = useTransform(out, (v) => `${fy * v}vh`);
+  const rotate = useTransform(out, (v) => fr * v);
+  const scale = useTransform(out, (v) => 1 + (fs - 1) * v);
+  const opacity = useTransform(out, [0, 0.35, 0.85], [1, 1, 0]);
   return (
-    // Plays on MOUNT, like the hero's other pieces (Reveal `immediate`): the
-    // hero is on screen the instant the world arrives. The old whileInView
-    // (amount: 0.5) needed half the block visible — on phones the tall wrapped
-    // lines + URL-bar viewport could leave the statement waiting for a scroll
-    // while the mount-timed subtext played first, breaking the sequence
-    // (§ user). `delay` sequences the lines: with both starting together, the
-    // 5-word line's tail landed AFTER the 4-word line finished — an inverted,
-    // out-of-order read. Now it's line → line → subtext → cue, one cascade.
-    <motion.div
-      initial="hidden"
-      animate="show"
-      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.1 + delay } } }}
-      style={style}
-    >
-      {words.map((w, i) => {
-        const isAccent = accentWord != null && w.replace(/[.,!?'"]/g, '').toLowerCase() === accentWord.toLowerCase();
-        return (
-          <motion.span
-            key={i}
-            variants={{
-              hidden: { opacity: 0, y: 26, filter: 'blur(10px)' },
-              show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.7, ease: EASE } },
-            }}
-            style={{ display: 'inline-block', marginRight: '0.26em', ...(isAccent ? accentStyle : null) }}
-          >
-            {w}
-          </motion.span>
-        );
-      })}
+    <motion.span style={{ x, y, rotate, scale, opacity }}>
+      <motion.span
+        variants={{
+          hidden: { opacity: 0, y: 40, scale: 1.25 },
+          show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.9, ease: EASE } },
+        }}
+        style={accentStyle}
+      >
+        {text}
+      </motion.span>
+    </motion.span>
+  );
+}
+
+/** Plays on MOUNT: the hero is on screen the instant the world arrives. `delay`
+ *  sequences the lines: line, line, subtext, cue, one cascade (§ user). */
+function Words({ text, from = 0, delay = 0, accentWord, accentStyle, out }: { text: string; from?: number; delay?: number; accentWord?: string; accentStyle?: React.CSSProperties; out: MotionValue<number> }) {
+  return (
+    <motion.div className="hero-line" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.1 + delay } } }}>
+      {text.split(' ').map((w, i) => (
+        <Word key={i} text={w} n={from + i} out={out} accentStyle={w === accentWord ? accentStyle : undefined} />
+      ))}
     </motion.div>
   );
 }
@@ -58,15 +58,10 @@ function Words({
 export default function Hero() {
   const isMobile = useIsMobile();
   const light = useExperience((s) => s.theme) === 'light';
-  const bigStyle: React.CSSProperties = {
-    fontFamily: 'var(--font-display)',
-    fontWeight: 700,
-    fontSize: 'clamp(36px,7.4vw,90px)',
-    lineHeight: 1.0,
-    letterSpacing: '-0.035em',
-    textShadow: '0 2px 40px rgba(5,6,11,0.35)',
-    maxWidth: '16ch',
-  };
+  const reduced = useExperience((st) => st.reducedMotion);
+  const { scrollY } = useScroll();
+  const out = useTransform(scrollY, (v) => (reduced ? 0 : Math.max(0, Math.min(1, (v - 20) / (window.innerHeight * 0.8)))));
+  const restOut = useTransform(out, [0, 0.4], [1, 0]);
   const obsessionStyle: React.CSSProperties = {
     fontFamily: 'var(--font-serif)',
     fontStyle: 'italic',
@@ -74,6 +69,9 @@ export default function Hero() {
     WebkitBackgroundClip: 'text',
     backgroundClip: 'text',
     color: 'transparent',
+    // room for the italic overhang, or the clip cuts the last letter
+    padding: '0 0.08em 0.08em 0',
+    marginBottom: '-0.08em',
   };
   return (
     <Chapter id="hero" label="Hero">
@@ -93,9 +91,11 @@ export default function Hero() {
           Sequenced (§ user): line 1's words are all launched by ~0.38s, line 2
           begins at ~0.45s, subtext ~0.85s, cue ~1.15s — a clear top-to-bottom
           cascade that settles in under 2s. */}
-      <Words text="Products aren't built with prompts." style={bigStyle} />
-      <Words text="They're forged through obsession" style={bigStyle} delay={0.35} accentWord="obsession" accentStyle={obsessionStyle} />
+      <div className="hero-wide">
+      <Words text="Products aren't built with prompts." out={out} />
+      <Words text="They're forged through obsession" from={5} delay={0.35} accentWord="obsession" accentStyle={obsessionStyle} out={out} />
 
+      <motion.div style={{ opacity: restOut }}>
       {/* Subtext — the promise under the statement (§ user). */}
       <Reveal delay={0.85} immediate>
         <p
@@ -105,7 +105,7 @@ export default function Hero() {
             lineHeight: 1.65,
             color: 'var(--muted)',
             maxWidth: '50ch',
-            margin: '26px 0 0',
+            margin: 'clamp(16px,3vh,28px) 0 0',
             textShadow: '0 1px 30px rgba(5,6,11,0.4)',
           }}
         >
@@ -115,13 +115,15 @@ export default function Hero() {
       </Reveal>
 
       <Reveal delay={1.15} immediate>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 46, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--muted)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 'clamp(22px,4vh,46px)', fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--muted)' }}>
           <motion.span animate={{ y: [0, 6, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}>
             Travel the path
           </motion.span>
           <span style={{ fontSize: 16 }}>↓</span>
         </div>
       </Reveal>
+      </motion.div>
+      </div>
     </Chapter>
   );
 }

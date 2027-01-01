@@ -21,6 +21,7 @@ const MIN_GATHER = 0.6; // ring must be fully formed before we accept a beat
 const MAX_WAIT = 2.6; // synthetic-pulse fallback (entered quietly)
 const MAX_WAIT_AUDIO = 4.0; // playing but no scheduled/live beat found
 const MAX_WAIT_DECODE = 6.0; // audio requested but decode stalled
+const PASS_THROUGH_MS = 1700; // matches `glass-through` in index.css
 const TRAIL_TAU = 0.85; // seconds — wipe-trail re-frost time constant
 
 /** The fullscreen glass quad: paints the world beneath into a CanvasTexture and
@@ -115,7 +116,7 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     lockWall: 0,
     phrase: LOAD_DURATION,
     beatCount: 0, // beats since the lock — 1..3 get the emphasized count-in
-    fade: 1, // glass overlay opacity — dissolves to reveal the 3D city at world
+    worldAt: 0, // when the world opened (ms)
     prevT: performance.now(),
     ticks: 0, // fraction of a 1/60s tick carried to the next frame
     released: false,
@@ -300,25 +301,19 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
     }
     loadSignal.overall = bands.overall;
 
-    // --- glass dissolve: at world the opaque overlay fades out, revealing the
-    // 3D city behind it (T1's rack-focus push "through the glass"). Once fully
-    // dissolved, skip ALL 2D painting — the landing's cost drops to ~zero and
-    // the city owns the frame. (bands above still run: signs breathe on music.)
+    // --- passing through the glass: the picture itself never fades here. The
+    // `.glass-stage` wrapper flies past the viewer in CSS (index.css), which the
+    // compositor runs even while React is busy mounting the journey. Keep
+    // painting until it has gone, then stop for good.
     if (st.phase === 'world') {
-      s.fade = Math.max(0, s.fade - dt * 0.8);
-      uniforms.u_fade.value = s.fade;
-      if (meshRef.current) meshRef.current.visible = s.fade > 0.001;
-      if (s.fade <= 0.001) {
+      if (!s.worldAt) s.worldAt = now;
+      if (now - s.worldAt > PASS_THROUGH_MS) {
         if (!s.released) {
           s.released = true;
           scene.release();
         }
         return;
       }
-    } else {
-      s.fade = 1;
-      uniforms.u_fade.value = 1;
-      if (meshRef.current) meshRef.current.visible = true;
     }
 
     // --- scheduled beat clock: did the playhead cross a grid beat this frame? ---
@@ -554,9 +549,9 @@ export default function RippleGlass() {
   const quality = useExperience((s) => s.quality);
   const reduced = useExperience((s) => s.reducedMotion);
   const phase = useExperience((s) => s.phase);
-  // At world the whole glass canvas dissolves (CSS) to reveal the cinematic
-  // world VIDEO behind it (WorldBackdrop, z:0). Post is dropped at world so the
-  // composer can't paint over the video; the frame loop early-returns too.
+  // At world the whole glass canvas flies past (CSS) to reveal the cinematic
+  // world VIDEO behind it (WorldBackdrop, z:0). Post stays on until the glass is
+  // gone: dropping it at `world` made the glow pop off in a single frame.
   const world = phase === 'world';
   // Measured GPU tier — the overture probe (in Ripple) steps this down on
   // machines that can't hold the frame rate; each step shrinks the buffer and
@@ -568,7 +563,7 @@ export default function RippleGlass() {
   const [asleep, setAsleep] = useState(false);
   useEffect(() => {
     if (!world) return;
-    const id = window.setTimeout(() => setAsleep(true), 2500);
+    const id = window.setTimeout(() => setAsleep(true), PASS_THROUGH_MS + 150);
     return () => window.clearTimeout(id);
   }, [world]);
   const [dpr, setDpr] = useState(() => glassDpr(quality));
@@ -585,12 +580,13 @@ export default function RippleGlass() {
         inset: 0,
         zIndex: 1,
         touchAction: 'none',
-        opacity: world ? 0 : 1,
         pointerEvents: world ? 'none' : 'auto',
-        transition: 'opacity 1.5s ease 0.15s',
       }}
       gl={{ alpha: false, antialias: false, powerPreference: 'high-performance', stencil: false }}
       dpr={dpr}
+      // Measure layout size, not the transformed box: the fly-through scales this
+      // canvas, and a re-measure would reallocate the buffer mid-flight.
+      resize={{ scroll: false, offsetSize: true }}
       frameloop={asleep ? 'never' : 'always'}
       camera={{ position: [0, 0, 1], near: 0.1, far: 10 }}
       onCreated={({ gl }) => {
@@ -611,7 +607,7 @@ export default function RippleGlass() {
       }}
     >
       <Ripple onDegrade={onDegrade} />
-      {quality !== 'low' && !world && tierPost(tier) && <Post reduced={reduced} />}
+      {quality !== 'low' && !asleep && tierPost(tier) && <Post reduced={reduced} />}
     </Canvas>
   );
 }

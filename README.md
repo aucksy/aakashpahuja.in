@@ -92,6 +92,18 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 - One Fontshare link per font: a link with two families returns only the first.
 - Media is cached for 30 days (`public/_headers`): a changed file needs a new name.
 
+## Picture credits (the licences ask for these: keep them)
+
+| File | Source | Licence |
+|---|---|---|
+| `weigh-elephant.webp` | Nevit Dilmen, Wikimedia Commons | CC BY-SA 3.0 |
+| `weigh-bus.webp` | Jon Bennett, Wikimedia Commons | CC BY 2.0 |
+| `weigh-jet.webp` | Toshi Aoki, JP Spotters, Wikimedia Commons | CC BY-SA 3.0 |
+| `weigh-rocket.webp` | Roland Arhelger, Wikimedia Commons | CC BY-SA 4.0 |
+| `weigh-whale.webp` | NOAA | Public domain |
+
+All five were cut out from their background. The same credits show under the weigh-in.
+
 ## Milestone roadmap
 
 | # | Scene | Status |
@@ -99,10 +111,10 @@ a clean later upgrade (see `ASSETS_TODO.md`).
 | **1** | **Landing / Overture (SC-01)** | ✅ |
 | **1.5** | **Burst dance + count-in + 0→100 loader + burst (SC-02A)** | ✅ |
 | **2** | **Descent into the City + Hero (SC-03)** | ✅ |
-| **3** | **My Apps — phone tours w/ real screens (SC-04)** | ✅ |
-| **4** | **Fitness — 9,775 kg lifting saga (SC-05)** | ✅ |
+| **3** | **My Apps — pinned stage, phones and a watch (SC-04)** | ✅ |
+| **4** | **Fitness — the 2,691,645 kg weigh-in (SC-05)** | ✅ |
 | **5** | **Guitar & Singing — audio-reactive strings (SC-06)** | ✅ |
-| **6** | **Gaming — four worlds (SC-07)** | ✅ *(stylised art placeholders)* |
+| **6** | **Gaming — four worlds (SC-07)** | ✅ *(official key art)* |
 | **7** | **GitHub — contribution constellation (SC-08)** | ✅ *(sample data)* |
 | **8** | **Arrival / Contact (SC-09)** | ✅ |
 

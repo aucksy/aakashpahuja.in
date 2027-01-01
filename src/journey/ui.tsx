@@ -110,10 +110,8 @@ export const leadStyle: CSSProperties = {
 };
 
 export const glassCard: CSSProperties = {
-  background: 'var(--glass-fill)',
+  background: 'var(--card-fill)',
   border: '1px solid var(--glass-border)',
   borderRadius: 22,
-  backdropFilter: 'blur(20px) saturate(1.3)',
-  WebkitBackdropFilter: 'blur(20px) saturate(1.3)',
   boxShadow: '0 30px 80px -30px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06)',
 };

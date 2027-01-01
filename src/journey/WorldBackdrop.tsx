@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useExperience } from '@/store/useExperience';
 import { worldVideoUrl, preloadedSrc, requestPreload } from '@/lib/videoPreload';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { CHAPTERS } from './chapters';
 
 /**
  * The living world behind the glass (§ user spec #2/#4):
@@ -78,13 +79,17 @@ export default function WorldBackdrop() {
     if (phase !== 'overture') requestPreload(worldVideoUrl(theme), !isMobile && phase === 'loading');
   }, [phase, theme, isMobile]);
 
+  const active = useExperience((s) => s.activeChapter);
+
   if (!show) return null;
   const src = preloadedSrc(worldVideoUrl(theme));
   const light = theme === 'light';
 
   return (
     <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, overflow: 'hidden', background: light ? '#f2d7bf' : '#05060b' }}>
-      <CrossfadeLoop key={src} src={src} />
+      <div className="world-footage" data-open={phase === 'world'}>
+        <CrossfadeLoop key={src} src={src} />
+      </div>
       {/* the scrim — dims so type stays comfortably readable (§ #6) */}
       <div
         style={{
@@ -96,6 +101,10 @@ export default function WorldBackdrop() {
           transition: 'background 1.2s ease',
         }}
       />
+      {/* each chapter lights the world in its own colour (opacity only) */}
+      {CHAPTERS.map((c) => (
+        <div key={c.id} className="world-tint" data-on={phase === 'world' && active === c.id} style={{ '--tint': c.accent } as React.CSSProperties} />
+      ))}
     </div>
   );
 }

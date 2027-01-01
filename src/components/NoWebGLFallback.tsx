@@ -43,11 +43,12 @@ export default function NoWebGLFallback() {
           WebGL available, so here's the short version.
         </p>
         <ul style={{ fontFamily: 'var(--font-body)', fontSize: 15.5, lineHeight: 1.7, color: 'var(--muted)', paddingLeft: 18, marginTop: 8 }}>
+          <li><strong style={{ color: 'var(--ink)' }}>MettleUp</strong> — a gym workout tracker that helps you beat your previous set.</li>
+          <li><strong style={{ color: 'var(--ink)' }}>Dialed</strong> — living watch faces for Wear OS.</li>
           <li><strong style={{ color: 'var(--ink)' }}>Spends</strong> — offline-first, privacy-first expense tracker.</li>
           <li><strong style={{ color: 'var(--ink)' }}>Notification Digest</strong> — private, on-device notification digests.</li>
           <li><strong style={{ color: 'var(--ink)' }}>ColorCloset</strong> — wardrobe colour pairings, tuned to skin tone.</li>
           <li><strong style={{ color: 'var(--ink)' }}>Pause</strong> — a minimal doom-scroll interrupter.</li>
-          <li><strong style={{ color: 'var(--ink)' }}>Forge AI</strong> — a workout &amp; calorie tracker you talk to.</li>
         </ul>
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 24, fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.06em' }}>
           <a href="https://www.linkedin.com/in/aakashpahuja/" style={{ color: 'var(--cyan)' }}>LinkedIn</a>

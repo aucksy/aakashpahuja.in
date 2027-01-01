@@ -1,103 +1,187 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Reveal } from '../ui';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { useExperience } from '@/store/useExperience';
+import { APPS, type AppEntry } from '../apps';
 
-interface App {
-  name: string;
-  accent: string;
-  tag: string;
-  desc: string;
-  icon: string;
-  screens: string[];
-}
+// The app showcase. Desktop: a pinned stage — every app gets one screen of
+// scroll, its devices swing in on a turntable and the whole room takes its
+// colour. Phones and reduced motion: the same content, stacked.
 
-const APPS: App[] = [
-  {
-    name: 'Spends',
-    accent: 'var(--spends)',
-    tag: "Know what's actually left.",
-    desc: "Smart Cycle budgets by your salary and each card's own billing cycle — not the calendar month. It reads your bank SMS on-device with one-tap add, learning your categories and what to ignore, then puts recurring payments on autopilot, splits a single transaction across categories, adds home-screen widgets, and backs up encrypted to Drive. Private, offline-first, and fluent in ~25 Indian banks.",
-    icon: '/assets/icon-spends-rounded.webp',
-    screens: ['/assets/spends-splash.webp', '/assets/spends-home.webp', '/assets/spends-analytics.webp', '/assets/spends-recurring.webp', '/assets/spends-settings.webp'],
-  },
-  {
-    name: 'Notification Digest',
-    accent: 'var(--digest)',
-    tag: 'A calmer phone, without missing what matters.',
-    desc: "Intercepts the noise and delivers clean, scheduled digests — while OTPs, calls and messages stay real-time. The inbox works like email: search, filters, swipes, and deep links back to the exact thread. And a quiet counter tallies every interruption you never felt.",
-    icon: '/assets/icon-digest.webp',
-    screens: ['/assets/nd-home.webp', '/assets/nd-inbox.webp'],
-  },
-  {
-    name: 'ColorCloset',
-    accent: 'var(--colorcloset)',
-    tag: 'Outfits from the colours you already own.',
-    desc: "A swipeable deck of colour pairings built only from your wardrobe — double-tap to save, mark what you've worn. It's tuned to your skin tone on the 10-point Monk scale and grounded in real colour science, and a gap engine names the one colour that unlocks the most new looks.",
-    icon: '/assets/icon-colorcloset.webp',
-    screens: ['/assets/cc-home.webp', '/assets/cc-skintone.webp', '/assets/cc-buy.webp'],
-  },
-  {
-    name: 'Pause',
-    accent: 'var(--pause)',
-    tag: 'A minimal doom-scrolling interrupter.',
-    desc: "It watches the foreground app, and after your chosen stretch of continuous scrolling a calm glassmorphic overlay appears. Not a blocker — it breaks the momentum and hands the choice back to you. No accounts, no analytics; nothing ever leaves the device.",
-    icon: '/assets/icon-pause.webp',
-    screens: ['/assets/pause-home.webp', '/assets/pause-style.webp'],
-  },
-  {
-    name: 'Forge AI',
-    accent: 'var(--forgeai)',
-    tag: 'Your gym. Your AI coach. Your lifetime progress.',
-    desc: "One conversation drives everything — \"bench 80 for 8, 7, 6\" becomes structured training data. The Progressive-Overload Coach turns last session into today's target, and explains the why behind it. Bring a Claude or OpenAI key, or run fully offline with the built-in local coach.",
-    icon: '/assets/icon-forgeai.webp',
-    screens: ['/assets/forgeai-home.webp', '/assets/forgeai-chat.webp', '/assets/forgeai-analytics.webp'],
-  },
-];
-
-function Phone({ screens, accent, flip, flat }: { screens: string[]; accent: string; flip: boolean; flat: boolean }) {
+/** A generic, near-bezel-less phone. `turn` cycles the screens on the front one. */
+function Phone({ screens, accent, cycle = false, className = '' }: { screens: string[]; accent: string; cycle?: boolean; className?: string }) {
   const [i, setI] = useState(0);
   useEffect(() => {
+    if (!cycle || screens.length < 2) return;
     const id = window.setInterval(() => setI((v) => (v + 1) % screens.length), 2600);
     return () => window.clearInterval(id);
-  }, [screens.length]);
-
-  const frame: CSSProperties = {
-    position: 'relative',
-    // On phones it's centred below the copy — ~15% smaller than before and
-    // tilted like the desktop devices (not flat), so it reads as a real 3-D phone.
-    width: flat ? 'clamp(177px,49vw,221px)' : 'clamp(190px,22vw,244px)',
-    aspectRatio: '9 / 19.3',
-    // Generic, near-bezel-less device (hairline frame, no notch) — not an iPhone.
-    borderRadius: 34,
-    padding: 3,
-    background: 'linear-gradient(160deg,#1a1f30,#0a0d16)',
-    border: '1px solid rgba(255,255,255,0.12)',
-    boxShadow: `0 40px 90px -30px rgba(0,0,0,0.9), 0 0 60px -18px ${accent}, inset 0 1px 0 rgba(255,255,255,0.14)`,
-    transform: `perspective(1400px) rotateY(${flip ? 15 : -15}deg) rotateX(5deg)`,
-    flex: 'none',
-  };
+  }, [cycle, screens.length]);
   return (
-    <div style={frame}>
-      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 31, overflow: 'hidden', background: '#05060b' }}>
-        {screens.map((s, idx) => (
-          <img
-            key={s}
-            src={s}
-            alt=""
-            loading="lazy"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              opacity: idx === i ? 1 : 0,
-              transform: idx === i ? 'scale(1)' : 'scale(1.04)',
-              transition: 'opacity 0.9s ease, transform 3s ease',
-            }}
-          />
+    <div className={`device-phone ${className}`} style={{ '--accent-app': accent } as CSSProperties}>
+      {screens.map((s, n) => (
+        <img key={s} src={s} alt="" decoding="async" loading="lazy" draggable={false} data-on={n === i} />
+      ))}
+    </div>
+  );
+}
+
+/** Three phones fanned in depth: the front one cycles, the back two hold still. */
+function PhoneFan({ app, live }: { app: AppEntry; live: boolean }) {
+  const s = app.screens;
+  return (
+    <div className="fan">
+      {s.length > 2 && <Phone className="fan-left" screens={[s[1]]} accent={app.accent} />}
+      {s.length > 1 && <Phone className="fan-right" screens={[s[s.length - 1]]} accent={app.accent} />}
+      <Phone className="fan-front" screens={s} accent={app.accent} cycle={live} />
+    </div>
+  );
+}
+
+/** Dialed is watch faces, so it gets a watch: one big face on the wrist, the
+ *  rest of the collection in orbit around it. */
+function WatchOrbit({ app, live }: { app: AppEntry; live: boolean }) {
+  const faces = app.screens;
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    const id = window.setInterval(() => setI((v) => (v + 1) % faces.length), 2400);
+    return () => window.clearInterval(id);
+  }, [live, faces.length]);
+  return (
+    <div className="orbit" data-live={live}>
+      <div className="orbit-ring">
+        {faces.map((f, n) => (
+          <span key={f} style={{ '--n': n, '--of': faces.length } as CSSProperties}>
+            <img src={f} alt="" decoding="async" loading="lazy" draggable={false} />
+          </span>
         ))}
+      </div>
+      <div className="watch">
+        <i className="watch-strap" />
+        <i className="watch-crown" />
+        <div className="watch-case">
+          {faces.map((f, n) => (
+            <img key={f} src={f} alt="" decoding="async" loading="lazy" draggable={false} data-on={n === i} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Device({ app, live }: { app: AppEntry; live: boolean }) {
+  return app.kind === 'watch' ? <WatchOrbit app={app} live={live} /> : <PhoneFan app={app} live={live} />;
+}
+
+function Copy({ app }: { app: AppEntry }) {
+  return (
+    <div className="app-copy" style={{ '--accent-app': app.accent } as CSSProperties}>
+      <img className="app-icon" src={app.icon} alt="" width={64} height={64} />
+      <h3>{app.name}</h3>
+      <p className="app-tag">{app.tag}</p>
+      <p className="app-desc">{app.desc}</p>
+      {app.link && (
+        <a className="app-link" href={app.link.href} target="_blank" rel="noreferrer">
+          {app.link.label}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** One app on the pinned stage. `pos` is the playhead in apps (2.5 = halfway
+ *  between the third and fourth). Everything is transform + opacity. */
+function StageApp({ app, index, pos, tiltX, tiltY, active }: { app: AppEntry; index: number; pos: MotionValue<number>; tiltX: MotionValue<number>; tiltY: MotionValue<number>; active: boolean }) {
+  const last = index === APPS.length - 1;
+  const d = useTransform(pos, (v) => Math.max(index === 0 ? 0 : -1, Math.min(last ? 0 : 1, v - index)));
+  // Hold still around the centre, travel only between apps.
+  const k = useTransform(d, (v) => Math.sign(v) * Math.max(0, (Math.abs(v) - 0.26) / 0.74));
+  const visibility = useTransform(k, (v) => (Math.abs(v) > 0.97 ? 'hidden' : 'visible'));
+  const copyOpacity = useTransform(k, (v) => Math.max(0, 1 - Math.abs(v) * 2.6));
+  const copyY = useTransform(k, (v) => `${-v * 34}vh`);
+  const devX = useTransform(k, (v) => `${v < 0 ? -v * 42 : -v * 26}vw`);
+  const devY = useTransform(k, (v) => `${Math.abs(v) * (v < 0 ? 22 : -30)}vh`);
+  const devR = useTransform(k, (v) => -v * 78);
+  const devS = useTransform(k, (v) => 1 - Math.abs(v) * 0.38);
+  const devO = useTransform(k, (v) => Math.min(1, (1 - Math.abs(v)) * 2.4));
+  const glow = useTransform(k, (v) => Math.max(0, 1 - Math.abs(v) * 1.5));
+  const ry = useTransform([devR, tiltX] as MotionValue[], ([r, t]: number[]) => r + t);
+  return (
+    <motion.div className="stage-app" style={{ visibility, '--accent-app': app.accent } as never} aria-hidden={!active}>
+      <motion.div className="stage-glow" style={{ opacity: glow }} />
+      <motion.div className="stage-copy" style={{ opacity: copyOpacity, y: copyY }}>
+        <Copy app={app} />
+      </motion.div>
+      <div className="stage-device">
+        <motion.div style={{ x: devX, y: devY, rotateY: ry, rotateX: tiltY, scale: devS, opacity: devO, transformStyle: 'preserve-3d' }}>
+          <Device app={app} live={active} />
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}
+
+function Stage() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const pos = useTransform(scrollYProgress, (v) => v * (APPS.length - 1));
+  const [active, setActive] = useState(0);
+  useMotionValueEvent(pos, 'change', (v) => setActive(Math.round(v)));
+
+  // The devices lean toward the pointer, like objects on a table you walk around.
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const tiltX = useSpring(mx, { stiffness: 60, damping: 14 });
+  const tiltY = useSpring(my, { stiffness: 60, damping: 14 });
+
+  const go = (i: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + ((el.offsetHeight - window.innerHeight) * i) / (APPS.length - 1), behavior: 'smooth' });
+  };
+
+  return (
+    <div ref={ref} className="bleed" style={{ height: `${APPS.length * 105}vh` }}>
+      <div
+        className="apps-stage"
+        onPointerMove={(e) => {
+          mx.set((e.clientX / window.innerWidth - 0.5) * 16);
+          my.set((0.5 - e.clientY / window.innerHeight) * 10);
+        }}
+      >
+        {APPS.map((a, i) => (
+          <StageApp key={a.name} app={a} index={i} pos={pos} tiltX={tiltX} tiltY={tiltY} active={i === active} />
+        ))}
+        <nav className="apps-dock" aria-label="Apps">
+          {APPS.map((a, i) => (
+            <button key={a.name} type="button" onClick={() => go(i)} aria-label={`Show ${a.name}`} aria-current={i === active} style={{ '--accent-app': a.accent } as CSSProperties}>
+              <img src={a.icon} alt="" width={40} height={40} />
+            </button>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}
+
+/** Stacked version: the device turns to face you as it crosses the screen. */
+function StackedApp({ app, still }: { app: AppEntry; still: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const rotateY = useTransform(p, [0.1, 0.5, 0.9], [-34, -8, 20]);
+  const y = useTransform(p, [0.1, 0.5], [70, 0]);
+  return (
+    <div className="stacked-app" style={{ '--accent-app': app.accent } as CSSProperties}>
+      <Reveal y={40}>
+        <Copy app={app} />
+      </Reveal>
+      <div ref={ref} className="stacked-device">
+        <motion.div style={still ? undefined : { rotateY, y, transformStyle: 'preserve-3d' }}>
+          <Device app={app} live={!still} />
+        </motion.div>
       </div>
     </div>
   );
@@ -105,45 +189,11 @@ function Phone({ screens, accent, flip, flat }: { screens: string[]; accent: str
 
 export default function Apps() {
   const isMobile = useIsMobile();
+  const reduced = useExperience((s) => s.reducedMotion);
   return (
-    <Chapter id="apps" label="My Apps">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'clamp(56px,9vh,110px)', marginTop: 0 }}>
-        {APPS.map((app, idx) => {
-          const flip = idx % 2 === 1;
-          return (
-            <Reveal key={app.name} y={40}>
-              <div
-                style={{
-                  display: 'grid',
-                  // Phone → single column on mobile: copy on top, phone centred
-                  // below. The rtl flip (which alternates sides on desktop) is
-                  // dropped so the text never gets squeezed into a ~140px column.
-                  gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) auto',
-                  gap: isMobile ? 28 : 'clamp(28px,5vw,64px)',
-                  alignItems: 'center',
-                  direction: isMobile ? 'ltr' : flip ? 'rtl' : 'ltr',
-                }}
-              >
-                <div style={{ direction: 'ltr' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                    <img src={app.icon} alt="" width={52} height={52} style={{ borderRadius: 13, boxShadow: `0 8px 26px -8px ${app.accent}` }} />
-                    <div>
-                      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 'clamp(22px,3vw,30px)' }}>{app.name}</div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '0.08em', color: app.accent, marginTop: 2 }}>{app.tag}</div>
-                    </div>
-                  </div>
-                  <p style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(15px,1.5vw,17px)', lineHeight: 1.62, color: 'var(--muted)', maxWidth: '48ch', margin: 0 }}>
-                    {app.desc}
-                  </p>
-                </div>
-                <div style={{ direction: 'ltr', display: 'flex', justifyContent: 'center' }}>
-                  <Phone screens={app.screens} accent={app.accent} flip={flip} flat={isMobile} />
-                </div>
-              </div>
-            </Reveal>
-          );
-        })}
-      </div>
+    <Chapter id="apps" label="My Apps" pinned={!isMobile && !reduced}>
+      <h2 className="sr-only">Apps I made</h2>
+      {isMobile || reduced ? APPS.map((a) => <StackedApp key={a.name} app={a} still={reduced} />) : <Stage />}
     </Chapter>
   );
 }
