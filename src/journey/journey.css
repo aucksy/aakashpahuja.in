@@ -553,3 +553,20 @@ html[data-theme='light'] .app-tag {
   .portal:first-child .portal-text { left: 150px; }
   .portal:first-child .is-small { left: 26px; }
 }
+
+/* Light world: palms and sand run behind the words, so the accents go deeper and
+   a soft patch of daylight sits under the copy. */
+html[data-theme='light'] .app-tag { color: color-mix(in srgb, var(--accent-app) 34%, #1a1022); }
+html[data-theme='light'] .app-desc,
+html[data-theme='light'] .weigh-since,
+html[data-theme='light'] .weigh-note { color: var(--ink); }
+html[data-theme='light'] .weigh-kg small,
+html[data-theme='light'] .weigh-count span:first-child { color: #a5330f; }
+html[data-theme='light'] .app-copy { position: relative; }
+html[data-theme='light'] .app-copy::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12% -16%;
+  background: radial-gradient(closest-side, rgba(255, 246, 236, 0.72), rgba(255, 246, 236, 0.5) 55%, rgba(255, 246, 236, 0));
+}
