@@ -4,7 +4,7 @@ import { useExperience } from '@/store/useExperience';
 import { audio } from '@/audio/AudioEngine';
 import { loadSignal, GATHER_SECONDS } from './loadSignal';
 import { requestPreload, worldVideoUrl } from '@/lib/videoPreload';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useIsPhone } from '@/lib/useIsMobile';
 import WaveRing from './WaveRing';
 
 const mono: CSSProperties = {
@@ -111,7 +111,7 @@ export default function EnterControls() {
   const enter = useExperience((s) => s.enter);
   const setAudioStarted = useExperience((s) => s.setAudioStarted);
   const toggleMute = useExperience((s) => s.toggleMute);
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   // Mobile: the volume dial is tucked behind the sound button and slides up on tap.
   const [sliderOpen, setSliderOpen] = useState(false);
   const soundGroupRef = useRef<HTMLDivElement>(null);

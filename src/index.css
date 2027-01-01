@@ -104,6 +104,9 @@ html.locked body {
 
 #root {
   isolation: isolate;
+  /* Words and phones fly past the edges. Without this a phone browser makes the
+     page wider to fit them, and the first part of every finger scroll is lost. */
+  overflow-x: clip;
 }
 
 /* Lenis */

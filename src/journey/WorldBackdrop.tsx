@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useExperience } from '@/store/useExperience';
 import { worldVideoUrl, preloadedSrc, requestPreload } from '@/lib/videoPreload';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useIsPhone } from '@/lib/useIsMobile';
 import { CHAPTERS } from './chapters';
 
 /**
@@ -103,7 +103,7 @@ function Tint({ accent, theme, on }: { accent: string; theme: string; on: boolea
 export default function WorldBackdrop() {
   const phase = useExperience((s) => s.phase);
   const theme = useExperience((s) => s.theme);
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const show = phase === 'burst' || phase === 'world';
 
   // Theme toggled mid-journey → fetch the other world in the background.

@@ -1,7 +1,7 @@
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Reveal } from '../ui';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useIsPhone } from '@/lib/useIsMobile';
 import { useExperience } from '@/store/useExperience';
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
@@ -56,7 +56,7 @@ function Words({ text, from = 0, delay = 0, accentWord, accentStyle, out }: { te
 
 /** SC-03 — the arrival. The hero statement over the living city. */
 export default function Hero() {
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone();
   const light = useExperience((s) => s.theme) === 'light';
   const reduced = useExperience((st) => st.reducedMotion);
   const { scrollY } = useScroll();

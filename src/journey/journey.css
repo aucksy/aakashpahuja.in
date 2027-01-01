@@ -232,7 +232,7 @@ html[data-theme='light'] .app-tag {
   aspect-ratio: 9 / 19.6;
   border-radius: calc(var(--phone-h) * 0.058);
   overflow: hidden;
-  background: #05060b;
+  background: color-mix(in srgb, var(--accent-app) 14%, #05060b);
   border: 3px solid #262c3d;
   box-shadow: 0 40px 70px -24px rgba(0, 0, 0, 0.85);
 }
@@ -633,4 +633,24 @@ html[data-theme='light'] .app-copy::before {
   .weigh-count { font-size: 24px; }
   .weigh-note { margin-top: 2px; }
   .portal-card { height: 96vh; }
+  .hero-wide { padding-top: 64px; }
+  /* words on the left, device on the right */
+  .stacked-app {
+    display: grid;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    align-items: center;
+    gap: 20px;
+    min-height: 100svh;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+  .stacked-app .app-copy h3 { font-size: clamp(30px, 5vw, 46px); }
+  .app-icon { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 12px; }
+  .app-tag { margin-top: 8px; font-size: 17px; }
+  .app-desc { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+  .app-link, .app-status { margin-top: 14px; }
+  .stacked-device { margin-top: 0; }
+  .stacked-device .fan { --phone-h: min(84svh, 40vw); }
+  .stacked-device .dialed { --phone-h: min(88svh, 40vw); flex-direction: row; }
+  .stacked-device .dialed .orbit { --size: min(68svh, 30vw); margin: 0 0 0 calc(var(--size) * -0.06); }
 }

@@ -6,7 +6,15 @@ import { useEffect, useState } from 'react';
  *  (this is a Vite SPA); correct on first paint via lazy init, and it never runs
  *  during the sacred overture — the journey mounts only in the world. */
 export function useIsMobile(maxWidth = 760): boolean {
-  const query = `(max-width: ${maxWidth}px)`;
+  return useMedia(`(max-width: ${maxWidth}px)`);
+}
+
+/** A phone, upright or on its side. For the controls that float over the page. */
+export function useIsPhone(): boolean {
+  return useMedia('(max-width: 760px), (max-height: 520px)');
+}
+
+function useMedia(query: string): boolean {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia(query).matches,
   );

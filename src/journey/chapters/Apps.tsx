@@ -13,7 +13,7 @@ import DialedWall, { FIRST_FACE, WALL_COLS, WALL_ROWS, WALL_SRC } from '../stage
 
 /** The app's screens as phones on a turntable. Every screen is ONE phone that
  *  travels right -> front -> left, so no screen is ever shown twice. */
-function Turntable({ app, live }: { app: AppEntry; live: boolean }) {
+function Turntable({ app, live, near }: { app: AppEntry; live: boolean; near: boolean }) {
   const n = app.screens.length;
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -28,7 +28,7 @@ function Turntable({ app, live }: { app: AppEntry; live: boolean }) {
         const pos = rel === 0 ? 'front' : rel === 1 ? 'right' : rel === n - 1 ? 'left' : 'back';
         return (
           <div key={s} className="device-phone" data-pos={pos}>
-            <img src={s} alt="" decoding="async" loading="lazy" draggable={false} />
+            <img src={s} alt="" decoding="async" loading={near ? 'eager' : 'lazy'} draggable={false} />
           </div>
         );
       })}
@@ -44,7 +44,7 @@ const facePlace = (i: number): CSSProperties => ({
 
 /** Dialed: the app's moving wall on the phone. The face that stops in the middle
  *  goes to the watch, and the collection circles around it. */
-function DialedStage({ app, live }: { app: AppEntry; live: boolean }) {
+function DialedStage({ app, live, near }: { app: AppEntry; live: boolean; near: boolean }) {
   const faces = app.screens;
   const [worn, setWorn] = useState<[number, number]>([FIRST_FACE, FIRST_FACE]); // [before, now]
   const onFace = useCallback((i: number) => setWorn(([, now]) => [now, i]), []);
@@ -57,7 +57,7 @@ function DialedStage({ app, live }: { app: AppEntry; live: boolean }) {
         <div className="orbit-ring">
           {faces.map((f, n) => (
             <span key={f} style={{ '--n': n, '--of': faces.length } as CSSProperties}>
-              <img src={f} alt="" decoding="async" loading="lazy" draggable={false} />
+              <img src={f} alt="" decoding="async" loading={near ? 'eager' : 'lazy'} draggable={false} />
             </span>
           ))}
         </div>
@@ -74,12 +74,13 @@ function DialedStage({ app, live }: { app: AppEntry; live: boolean }) {
   );
 }
 
-/** Animates only while it can be seen. */
-function Device({ app, live }: { app: AppEntry; live: boolean }) {
+/** Animates only while it can be seen. `near`: its pictures load now, before it
+ *  arrives, so a phone never shows up with a black screen. */
+function Device({ app, live, near }: { app: AppEntry; live: boolean; near: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref);
   const on = live && seen;
-  return <div ref={ref}>{app.kind === 'watch' ? <DialedStage app={app} live={on} /> : <Turntable app={app} live={on} />}</div>;
+  return <div ref={ref}>{app.kind === 'watch' ? <DialedStage app={app} live={on} near={near} /> : <Turntable app={app} live={on} near={near} />}</div>;
 }
 
 function Copy({ app }: { app: AppEntry }) {
@@ -101,7 +102,7 @@ function Copy({ app }: { app: AppEntry }) {
 
 /** One app on the pinned stage. `pos` is the playhead in apps (2.5 = halfway
  *  between the third and fourth). Everything is transform + opacity. */
-function StageApp({ app, index, pos, tiltX, tiltY, active }: { app: AppEntry; index: number; pos: MotionValue<number>; tiltX: MotionValue<number>; tiltY: MotionValue<number>; active: boolean }) {
+function StageApp({ app, index, pos, tiltX, tiltY, active, near }: { app: AppEntry; index: number; pos: MotionValue<number>; tiltX: MotionValue<number>; tiltY: MotionValue<number>; active: boolean; near: boolean }) {
   const last = index === APPS.length - 1;
   const d = useTransform(pos, (v) => Math.max(index === 0 ? 0 : -1, Math.min(last ? 0 : 1, v - index)));
   // Hold still around the centre, travel only between apps.
@@ -124,7 +125,7 @@ function StageApp({ app, index, pos, tiltX, tiltY, active }: { app: AppEntry; in
       </motion.div>
       <div className="stage-device">
         <motion.div style={{ x: devX, y: devY, rotateY: ry, rotateX: tiltY, scale: devS, opacity: devO, transformStyle: 'preserve-3d' }}>
-          <Device app={app} live={active} />
+          <Device app={app} live={active} near={near} />
         </motion.div>
       </div>
     </motion.div>
@@ -133,6 +134,7 @@ function StageApp({ app, index, pos, tiltX, tiltY, active }: { app: AppEntry; in
 
 function Stage() {
   const ref = useRef<HTMLDivElement>(null);
+  const close = useInView(ref, { margin: '100% 0px', once: true });
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const pos = useTransform(scrollYProgress, (v) => v * (APPS.length - 1));
   const [active, setActive] = useState(0);
@@ -161,7 +163,7 @@ function Stage() {
         }}
       >
         {APPS.map((a, i) => (
-          <StageApp key={a.name} app={a} index={i} pos={pos} tiltX={tiltX} tiltY={tiltY} active={i === active} />
+          <StageApp key={a.name} app={a} index={i} pos={pos} tiltX={tiltX} tiltY={tiltY} active={i === active} near={close} />
         ))}
         <nav className="apps-dock" aria-label="Apps">
           {APPS.map((a, i) => (
@@ -178,6 +180,7 @@ function Stage() {
 /** Stacked version: the device turns to face you as it crosses the screen. */
 function StackedApp({ app, still }: { app: AppEntry; still: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const near = useInView(ref, { margin: '200% 0px', once: true });
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const rotateY = useTransform(p, [0.1, 0.5, 0.9], [-34, -8, 20]);
   const y = useTransform(p, [0.1, 0.5], [70, 0]);
@@ -188,7 +191,7 @@ function StackedApp({ app, still }: { app: AppEntry; still: boolean }) {
       </Reveal>
       <div ref={ref} className="stacked-device">
         <motion.div style={still ? undefined : { rotateY, y, transformStyle: 'preserve-3d' }}>
-          <Device app={app} live={!still} />
+          <Device app={app} live={!still} near={near} />
         </motion.div>
       </div>
     </div>
