@@ -18,10 +18,10 @@ export const APPS: AppEntry[] = [
   {
     name: 'MettleUp',
     accent: 'var(--mettleup)',
-    tag: 'Beat your previous set.',
+    tag: 'Beat your last workout.',
     desc: 'A gym workout tracker. What you lifted in your previous workout sits right beside every set, so you always know the number to beat. It suggests the weight for this workout from your own history, and it works with no internet in the gym. Gyms use it too: members check in, see their plan and get their trainer’s workouts in the same app.',
     icon: '/assets/icon-mettleup.svg',
-    screens: ['/assets/mettleup-home.webp', '/assets/mettleup-charts.webp', '/assets/mettleup-history.webp'],
+    screens: ['/assets/mettleup-home.webp', '/assets/mettleup-charts.webp', '/assets/mettleup-history.webp', '/assets/mettleup-plan.webp', '/assets/mettleup-gym.webp'],
     link: { href: 'https://mettleup.fit', label: 'Visit mettleup.fit' },
   },
   {
@@ -40,7 +40,7 @@ export const APPS: AppEntry[] = [
     tag: "Know what's actually left.",
     desc: "Smart Cycle budgets by your salary and each card's own billing cycle — not the calendar month. It reads your bank SMS on-device with one-tap add, learning your categories and what to ignore, then puts recurring payments on autopilot, splits a single transaction across categories, adds home-screen widgets, and backs up encrypted to Drive. Private, offline-first, and fluent in ~25 Indian banks.",
     icon: '/assets/icon-spends-rounded.webp',
-    screens: ['/assets/spends-home.webp', '/assets/spends-analytics.webp', '/assets/spends-recurring.webp', '/assets/spends-settings.webp', '/assets/spends-splash.webp'],
+    screens: ['/assets/spends-home.webp', '/assets/spends-analytics.webp', '/assets/spends-recurring.webp', '/assets/spends-settings.webp'],
   },
   {
     name: 'Notification Digest',

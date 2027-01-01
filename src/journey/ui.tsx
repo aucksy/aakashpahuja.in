@@ -83,7 +83,7 @@ export function Kicker({ n, children, accent, plain = false }: { n: string; chil
 
 export const sectionStyle: CSSProperties = {
   position: 'relative',
-  minHeight: '100vh',
+  minHeight: '100svh', // svh: a phone's address bar must not cut or jump the page
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',

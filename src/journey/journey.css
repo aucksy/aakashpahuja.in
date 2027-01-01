@@ -49,6 +49,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -86,12 +87,18 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   overflow: clip;
 }
 .stage-app {
   position: absolute;
   inset: 0;
+  /* The next app already lies over this one while it waits: only the app on
+     show may catch a click. */
+  pointer-events: none;
 }
+.stage-app[data-active='true'] .app-link,
+.stage-app[data-active='true'] .wall { pointer-events: auto; }
 .stage-glow {
   position: absolute;
   inset: 0;
@@ -101,6 +108,7 @@
 }
 .stage-copy {
   position: absolute;
+  z-index: 1;
   left: max(150px, calc(50vw - 600px));
   top: 0;
   bottom: 70px;
@@ -235,11 +243,9 @@ html[data-theme='light'] .app-tag {
   height: 100%;
   object-fit: cover;
   object-position: top;
-  opacity: 0;
-  transition: opacity 0.8s ease;
 }
-.device-phone img[data-on='true'] { opacity: 1; }
 
+/* The turntable: one phone per screen, moved by transform only. */
 .fan {
   --phone-h: min(74vh, 46vw);
   position: relative;
@@ -247,17 +253,47 @@ html[data-theme='light'] .app-tag {
   place-items: center;
   transform-style: preserve-3d;
 }
-.fan > * { grid-area: 1 / 1; }
-.fan-front { transform: translateZ(60px); }
-.fan-left { transform: translate3d(-64%, 3%, -130px) rotateY(32deg) rotateZ(-4deg); }
-.fan-right { transform: translate3d(64%, 3%, -130px) rotateY(-32deg) rotateZ(4deg); }
-.fan-left::after,
-.fan-right::after {
+.fan > * {
+  grid-area: 1 / 1;
+  transition: transform 1s cubic-bezier(0.5, 0, 0.15, 1), opacity 0.6s ease;
+}
+.fan > [data-pos='front'] { transform: translateZ(60px); }
+.fan > [data-pos='left'] { transform: translate3d(-64%, 3%, -130px) rotateY(32deg) rotateZ(-4deg); }
+.fan > [data-pos='right'] { transform: translate3d(64%, 3%, -130px) rotateY(-32deg) rotateZ(4deg); }
+.fan > [data-pos='back'] { transform: translate3d(0, 4%, -330px); opacity: 0; }
+.fan[data-two='true'] > [data-pos='front'] { transform: translate3d(-26%, 0, 60px); }
+.fan[data-two='true'] > [data-pos='right'] { transform: translate3d(46%, 3%, -130px) rotateY(-30deg) rotateZ(4deg); }
+.fan > *::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(5, 6, 11, 0.34);
+  background: #05060b;
+  opacity: 0.36;
+  transition: opacity 0.8s ease;
 }
+.fan > [data-pos='front']::after { opacity: 0; }
+
+/* Dialed: the moving wall on a phone, and the watch that puts the face on. */
+.dialed {
+  --phone-h: min(76vh, 43vw);
+  display: flex;
+  align-items: center;
+  transform-style: preserve-3d;
+}
+.dialed .orbit {
+  --size: min(56vh, 30vw);
+  flex: none;
+  margin-left: calc(var(--size) * -0.09);
+}
+.wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y; /* a finger still scrolls the page */
+}
+.wall:active { cursor: grabbing; }
 
 .orbit {
   --size: min(80vh, 46vw);
@@ -332,17 +368,16 @@ html[data-theme='light'] .app-tag {
   border-radius: 50%;
   background: #04050a;
 }
-.watch-case img {
+.watch-face {
   position: absolute;
   inset: 5.5%;
-  width: 89%;
-  height: 89%;
   border-radius: 50%;
-  opacity: 0;
-  transform: scale(1.06);
-  transition: opacity 0.7s ease, transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: #04050a;
 }
-.watch-case img[data-on='true'] { opacity: 1; transform: none; }
+.watch-face.is-new { animation: face-on 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes face-on {
+  from { opacity: 0; transform: scale(1.1); }
+}
 
 /* Stacked apps: phones and reduced motion */
 .stacked-app {
@@ -365,10 +400,15 @@ html[data-theme='light'] .app-tag {
   margin-top: 44px;
   perspective: 1100px;
 }
-.stacked-device .fan { --phone-h: min(116vw, 62vh); }
-.stacked-device .fan-left { transform: translate3d(-46%, 4%, -120px) rotateY(30deg) rotateZ(-4deg); }
-.stacked-device .fan-right { transform: translate3d(46%, 4%, -120px) rotateY(-30deg) rotateZ(4deg); }
-.stacked-device .orbit { --size: min(94vw, 560px); }
+.stacked-device .fan { --phone-h: clamp(400px, min(116vw, 64vh), 620px); }
+.stacked-device .fan > [data-pos='left'] { transform: translate3d(-44%, 4%, -120px) rotateY(30deg) rotateZ(-4deg); }
+.stacked-device .fan > [data-pos='right'] { transform: translate3d(44%, 4%, -120px) rotateY(-30deg) rotateZ(4deg); }
+.stacked-device .fan[data-two='true'] > [data-pos='front'] { transform: translate3d(-18%, 0, 60px); }
+.stacked-device .dialed { --phone-h: clamp(440px, 134vw, 640px); flex-direction: column; }
+.stacked-device .dialed .orbit {
+  --size: min(88vw, 480px);
+  margin: calc(var(--size) * -0.1) 0 0;
+}
 
 /* --- Fitness: the weigh-in -------------------------------------------------- */
 .weigh { height: 640vh; }
@@ -376,6 +416,7 @@ html[data-theme='light'] .app-tag {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   display: flex;
   flex-direction: column;
   overflow: clip;
@@ -581,4 +622,15 @@ html[data-theme='light'] .app-copy::before {
   z-index: -1;
   inset: -12% -16%;
   background: radial-gradient(closest-side, rgba(255, 246, 236, 0.72), rgba(255, 246, 236, 0.5) 55%, rgba(255, 246, 236, 0));
+}
+
+/* A phone on its side: little height, so the big type steps back. */
+@media (max-height: 520px) {
+  .weigh-stage { padding: 44px 0 10px; }
+  .weigh-since { display: none; }
+  .weigh-kg { font-size: 44px; }
+  .weigh-cap { min-height: 3.6em; }
+  .weigh-count { font-size: 24px; }
+  .weigh-note { margin-top: 2px; }
+  .portal-card { height: 96vh; }
 }

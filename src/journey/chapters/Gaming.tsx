@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Kicker, Reveal, h2Style, leadStyle } from '../ui';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useStacked } from '@/lib/useStacked';
 import { useExperience } from '@/store/useExperience';
 
 interface Game {
@@ -81,7 +81,7 @@ function PortalCard({ g, still }: { g: Game; still: boolean }) {
 }
 
 export default function Gaming() {
-  const isMobile = useIsMobile();
+  const stacked = useStacked();
   const reduced = useExperience((s) => s.reducedMotion);
   return (
     <Chapter id="gaming" label="Gaming">
@@ -96,7 +96,7 @@ export default function Gaming() {
           The stories I keep returning to — for the direction, the combat, the myth. Four portals along the way.
         </p>
       </Reveal>
-      {isMobile ? (
+      {stacked ? (
         <div className="bleed portal-stack">
           {GAMES.map((g) => <PortalCard key={g.title} g={g} still={reduced} />)}
         </div>

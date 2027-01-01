@@ -1,78 +1,85 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
 import { Reveal } from '../ui';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { useStacked } from '@/lib/useStacked';
 import { useExperience } from '@/store/useExperience';
 import { APPS, type AppEntry } from '../apps';
+import DialedWall, { FIRST_FACE, WALL_COLS, WALL_ROWS, WALL_SRC } from '../stage/DialedWall';
 
 // The app showcase. Desktop: a pinned stage — every app gets one screen of
 // scroll, its devices swing in on a turntable and the whole room takes its
 // colour. Phones and reduced motion: the same content, stacked.
 
-/** A generic, near-bezel-less phone. `turn` cycles the screens on the front one. */
-function Phone({ screens, accent, cycle = false, className = '' }: { screens: string[]; accent: string; cycle?: boolean; className?: string }) {
+/** The app's screens as phones on a turntable. Every screen is ONE phone that
+ *  travels right -> front -> left, so no screen is ever shown twice. */
+function Turntable({ app, live }: { app: AppEntry; live: boolean }) {
+  const n = app.screens.length;
   const [i, setI] = useState(0);
   useEffect(() => {
-    if (!cycle || screens.length < 2) return;
-    const id = window.setInterval(() => setI((v) => (v + 1) % screens.length), 2600);
+    if (!live || n < 2) return;
+    const id = window.setInterval(() => setI((v) => (v + 1) % n), 2800);
     return () => window.clearInterval(id);
-  }, [cycle, screens.length]);
+  }, [live, n]);
   return (
-    <div className={`device-phone ${className}`} style={{ '--accent-app': accent } as CSSProperties}>
-      {screens.map((s, n) => (
-        <img key={s} src={s} alt="" decoding="async" loading="lazy" draggable={false} data-on={n === i} />
-      ))}
+    <div className="fan" data-two={n === 2}>
+      {app.screens.map((s, k) => {
+        const rel = (k - i + n) % n;
+        const pos = rel === 0 ? 'front' : rel === 1 ? 'right' : rel === n - 1 ? 'left' : 'back';
+        return (
+          <div key={s} className="device-phone" data-pos={pos}>
+            <img src={s} alt="" decoding="async" loading="lazy" draggable={false} />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Three phones fanned in depth: the front one cycles, the back two hold still. */
-function PhoneFan({ app, live }: { app: AppEntry; live: boolean }) {
-  const s = app.screens;
-  return (
-    <div className="fan">
-      {s.length > 2 && <Phone className="fan-left" screens={[s[1]]} accent={app.accent} />}
-      {s.length > 1 && <Phone className="fan-right" screens={[s[s.length - 1]]} accent={app.accent} />}
-      <Phone className="fan-front" screens={s} accent={app.accent} cycle={live} />
-    </div>
-  );
-}
+const facePlace = (i: number): CSSProperties => ({
+  backgroundImage: `url(${WALL_SRC})`,
+  backgroundSize: `${WALL_COLS * 100}% ${WALL_ROWS * 100}%`,
+  backgroundPosition: `${((i % WALL_COLS) / (WALL_COLS - 1)) * 100}% ${(Math.floor(i / WALL_COLS) / (WALL_ROWS - 1)) * 100}%`,
+});
 
-/** Dialed is watch faces, so it gets a watch: one big face on the wrist, the
- *  rest of the collection in orbit around it. */
-function WatchOrbit({ app, live }: { app: AppEntry; live: boolean }) {
+/** Dialed: the app's moving wall on the phone. The face that stops in the middle
+ *  goes to the watch, and the collection circles around it. */
+function DialedStage({ app, live }: { app: AppEntry; live: boolean }) {
   const faces = app.screens;
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (!live) return;
-    const id = window.setInterval(() => setI((v) => (v + 1) % faces.length), 2400);
-    return () => window.clearInterval(id);
-  }, [live, faces.length]);
+  const [worn, setWorn] = useState<[number, number]>([FIRST_FACE, FIRST_FACE]); // [before, now]
+  const onFace = useCallback((i: number) => setWorn(([, now]) => [now, i]), []);
   return (
-    <div className="orbit" data-live={live}>
-      <div className="orbit-ring">
-        {faces.map((f, n) => (
-          <span key={f} style={{ '--n': n, '--of': faces.length } as CSSProperties}>
-            <img src={f} alt="" decoding="async" loading="lazy" draggable={false} />
-          </span>
-        ))}
+    <div className="dialed">
+      <div className="device-phone">
+        <DialedWall live={live} onFace={onFace} />
       </div>
-      <div className="watch">
-        <i className="watch-strap" />
-        <i className="watch-crown" />
-        <div className="watch-case">
+      <div className="orbit" data-live={live}>
+        <div className="orbit-ring">
           {faces.map((f, n) => (
-            <img key={f} src={f} alt="" decoding="async" loading="lazy" draggable={false} data-on={n === i} />
+            <span key={f} style={{ '--n': n, '--of': faces.length } as CSSProperties}>
+              <img src={f} alt="" decoding="async" loading="lazy" draggable={false} />
+            </span>
           ))}
+        </div>
+        <div className="watch">
+          <i className="watch-strap" />
+          <i className="watch-crown" />
+          <div className="watch-case">
+            <i className="watch-face" style={facePlace(worn[0])} />
+            <i key={worn[1]} className="watch-face is-new" style={facePlace(worn[1])} />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
+/** Animates only while it can be seen. */
 function Device({ app, live }: { app: AppEntry; live: boolean }) {
-  return app.kind === 'watch' ? <WatchOrbit app={app} live={live} /> : <PhoneFan app={app} live={live} />;
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref);
+  const on = live && seen;
+  return <div ref={ref}>{app.kind === 'watch' ? <DialedStage app={app} live={on} /> : <Turntable app={app} live={on} />}</div>;
 }
 
 function Copy({ app }: { app: AppEntry }) {
@@ -110,7 +117,7 @@ function StageApp({ app, index, pos, tiltX, tiltY, active }: { app: AppEntry; in
   const glow = useTransform(k, (v) => Math.max(0, 1 - Math.abs(v) * 1.5));
   const ry = useTransform([devR, tiltX] as MotionValue[], ([r, t]: number[]) => r + t);
   return (
-    <motion.div className="stage-app" style={{ visibility, '--accent-app': app.accent } as never} aria-hidden={!active}>
+    <motion.div className="stage-app" data-active={active} style={{ visibility, '--accent-app': app.accent } as never} aria-hidden={!active}>
       <motion.div className="stage-glow" style={{ opacity: glow }} />
       <motion.div className="stage-copy" style={{ opacity: copyOpacity, y: copyY }}>
         <Copy app={app} />
@@ -189,12 +196,12 @@ function StackedApp({ app, still }: { app: AppEntry; still: boolean }) {
 }
 
 export default function Apps() {
-  const isMobile = useIsMobile();
+  const stacked = useStacked();
   const reduced = useExperience((s) => s.reducedMotion);
   return (
-    <Chapter id="apps" label="My Apps" pinned={!isMobile && !reduced}>
+    <Chapter id="apps" label="My Apps" pinned={!stacked && !reduced}>
       <h2 className="sr-only">Apps I made</h2>
-      {isMobile || reduced ? APPS.map((a) => <StackedApp key={a.name} app={a} still={reduced} />) : <Stage />}
+      {stacked || reduced ? APPS.map((a) => <StackedApp key={a.name} app={a} still={reduced} />) : <Stage />}
     </Chapter>
   );
 }

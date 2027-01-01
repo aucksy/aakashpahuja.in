@@ -3,6 +3,7 @@ import Chapter from '../Chapter';
 import { Kicker, Reveal, h2Style, leadStyle, glassCard } from '../ui';
 import { audio } from '@/audio/AudioEngine';
 import { useExperience } from '@/store/useExperience';
+import { isTouch } from '@/lib/env';
 import { rafWhenVisible } from '../rafWhenVisible';
 import { ReelTile } from '../ReelTile';
 
@@ -28,7 +29,7 @@ function Strings() {
     if (!ctx) return;
     let W = 0;
     let H = 0;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(isTouch() ? 1.5 : 2, window.devicePixelRatio || 1);
     const resize = () => {
       const r = canvas.getBoundingClientRect();
       W = r.width;
@@ -55,9 +56,6 @@ function Strings() {
         const hue = ['#5de5e0', '#8b7bf7', '#ff5db1', '#ff8a5b', '#37d29b', '#7c9bff'][i];
         ctx.strokeStyle = hue;
         ctx.globalAlpha = 0.45 + band * 0.5 + strum.current * 0.4;
-        ctx.lineWidth = 1.5 + band * 2;
-        ctx.shadowColor = hue;
-        ctx.shadowBlur = 8 + band * 16;
         ctx.beginPath();
         for (let x = 0; x <= W; x += 6) {
           const k = x / W;
@@ -65,10 +63,20 @@ function Strings() {
           const yy = y + Math.sin(k * (8 + i) * Math.PI + t * (4 + i) + i) * amp * env * (reduced ? 0.2 : 1);
           x === 0 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
         }
+        // The glow is the same line, wide and faint: a live shadowBlur on six
+        // strings every frame is too much for a phone.
+        const a = ctx.globalAlpha;
+        ctx.globalAlpha = a * 0.13;
+        ctx.lineWidth = 15 + band * 16;
+        ctx.stroke();
+        ctx.globalAlpha = a * 0.24;
+        ctx.lineWidth = 6 + band * 7;
+        ctx.stroke();
+        ctx.globalAlpha = a;
+        ctx.lineWidth = 1.5 + band * 2;
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
     };
     const stop = rafWhenVisible(canvas, draw);
     return () => {
@@ -79,10 +87,10 @@ function Strings() {
   return (
     <canvas
       ref={ref}
-      onMouseMove={() => {
+      onPointerMove={() => {
         strum.current = Math.min(1, strum.current + 0.15);
       }}
-      style={{ width: '100%', height: 'clamp(180px,26vh,260px)', display: 'block', cursor: 'crosshair' }}
+      style={{ width: '100%', height: 'clamp(180px,26vh,260px)', display: 'block', cursor: 'crosshair', touchAction: 'pan-y' }}
     />
   );
 }
@@ -98,7 +106,7 @@ export default function Guitar() {
       </Reveal>
       <Reveal delay={0.05}>
         <p style={{ ...leadStyle, marginBottom: 26 }}>
-          Hover the strings to strum them — they ride the track you're hearing. Covers and originals live on Instagram.
+          {isTouch() ? 'Touch' : 'Hover'} the strings to strum them — they ride the track you're hearing. Covers and originals live on Instagram.
         </p>
       </Reveal>
 
