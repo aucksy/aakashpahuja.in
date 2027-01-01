@@ -8,6 +8,10 @@ import { stageLoop } from './loop';
 // The guitar and singing reels. Six strings cross the whole screen and cut each
 // picture into bands; the bands fly in from both sides and every band plucks the
 // string it passes. A finger or a mouse that crosses a string plays it.
+//
+// With a mouse the scroll tells the story. On a touch screen a finger that plays the
+// strings also moves up and down, so there the page holds still: one swipe is one
+// reel, and only a swipe up on the last reel, or down on the first, scrolls on.
 
 const REELS = [
   { href: 'https://www.instagram.com/reel/DUdT5r1kp9N/', img: '/assets/sing-blue.webp', pos: '46% 50%', from: 0 },
@@ -26,6 +30,9 @@ const CHORDS = [
   [329.63, 261.63, 196.0, 164.81, 130.81, 98.0], // C
   [392.0, 246.94, 196.0, 146.83, 123.47, 98.0], // G
 ];
+
+const LAST = REELS.length - 1;
+const SWIPE = 42; // px of finger that turn to the next reel
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const out = (v: number) => 1 - Math.pow(1 - clamp(v), 3);
@@ -51,6 +58,8 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     let cardH = 0;
     let quiet = false;
     let seen = false;
+    let reel = 0; // touch: the reel on show
+    let entered = false;
 
     const pluck = (i: number, at: number, power: number, now = performance.now()) => {
       const s = wave[i];
@@ -127,7 +136,15 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
       ({ p, top, bottom, H, dt, now }) => {
         seen = top < H * 0.35 && bottom > H * 0.6;
         setNight('sing', top < H * 0.5 && bottom > H * 0.5);
-        shown = follow(shown, p, dt * 1000, touch ? 0.22 : 0.26, 0.75);
+        if (touch) {
+          // out of sight: ready for a visitor from above, or from below
+          if (top > H) {
+            reel = 0;
+            entered = false;
+          } else if (bottom < 0) reel = LAST;
+          if (top < H * 0.45) entered = true;
+          shown = follow(shown, entered ? REELS[reel].from + ARRIVE : 0, dt * 1000, 0.8, 9);
+        } else shown = follow(shown, p, dt * 1000, 0.26, 0.75);
         let on = 0;
         cards.forEach((c, n) => {
           const u = (shown - REELS[n].from) / ARRIVE;
@@ -143,6 +160,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
           });
           c.hit.dataset.on = String(u > 0.62);
         });
+        if (touch) on = reel; // the button belongs to the reel that comes, at once
         if (on !== chord) {
           chord = on;
           setActive(on);
@@ -173,12 +191,66 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     };
     const onMouse = (e: PointerEvent) => e.pointerType === 'mouse' && cross(e.clientX, e.clientY);
     const onLeave = () => (py = -1);
-    const onStart = (e: TouchEvent) => start(e.touches[0].clientX, e.touches[0].clientY);
-    const onTouch = (e: TouchEvent) => cross(e.touches[0].clientX, e.touches[0].clientY);
+
+    // Touch: who gets this swipe, the reels or the page? Settled on its first move.
+    let swipe: 'new' | 'reels' | 'page' = 'page';
+    let sx = 0;
+    let sy = 0;
+    let at = 0;
+    let turned = false;
+    const turn = (by: number) => {
+      turned = true;
+      reel = Math.max(0, Math.min(LAST, reel + by));
+    };
+    /** True when the stage fills the screen. The page is then put where this reel
+     *  belongs (nothing moves on the screen), so that the way out is always short. */
+    const docked = () => {
+      const r = el.getBoundingClientRect();
+      const H = stage.clientHeight;
+      if (r.top > 2 || r.bottom < H - 2) return false;
+      const by = r.top + ((r.height - H) * reel) / LAST;
+      if (Math.abs(by) > 1) window.scrollTo({ top: window.scrollY + by, behavior: 'instant' });
+      return true;
+    };
+    const onStart = (e: TouchEvent) => {
+      const f = e.touches[0];
+      start(f.clientX, f.clientY);
+      sx = f.clientX;
+      sy = f.clientY;
+      at = e.timeStamp;
+      turned = false;
+      swipe = e.touches.length === 1 && docked() ? 'new' : 'page';
+    };
+    const onTouch = (e: TouchEvent) => {
+      const f = e.touches[0];
+      cross(f.clientX, f.clientY);
+      const dy = f.clientY - sy;
+      if (swipe === 'new') {
+        const dx = Math.abs(f.clientX - sx);
+        if (Math.max(dx, Math.abs(dy)) < 5) return;
+        const leaves = dy < 0 ? reel === LAST : reel === 0;
+        swipe = leaves && Math.abs(dy) >= dx ? 'page' : 'reels';
+      }
+      if (swipe !== 'reels') return;
+      if (e.cancelable) e.preventDefault();
+      if (!turned && Math.abs(dy) > SWIPE) turn(dy < 0 ? 1 : -1);
+    };
+    const onEnd = (e: TouchEvent) => {
+      // a short, quick flick counts too
+      const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
+      if (swipe === 'reels' && !turned && Math.abs(dy) > 16 && e.timeStamp - at < 220) turn(dy < 0 ? 1 : -1);
+      swipe = 'page';
+    };
+    const onFocus = (e: FocusEvent) => {
+      const n = cards.findIndex((c) => c.hit === e.target);
+      if (touch && n >= 0 && cards[n].hit.matches(':focus-visible')) reel = n;
+    };
     stage.addEventListener('pointermove', onMouse);
     stage.addEventListener('pointerleave', onLeave);
     stage.addEventListener('touchstart', onStart, { passive: true });
-    stage.addEventListener('touchmove', onTouch, { passive: true });
+    stage.addEventListener('touchmove', onTouch, { passive: false });
+    stage.addEventListener('touchend', onEnd, { passive: true });
+    stage.addEventListener('focusin', onFocus);
     return () => {
       stop();
       setNight('sing', false);
@@ -186,6 +258,8 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
       stage.removeEventListener('pointerleave', onLeave);
       stage.removeEventListener('touchstart', onStart);
       stage.removeEventListener('touchmove', onTouch);
+      stage.removeEventListener('touchend', onEnd);
+      stage.removeEventListener('focusin', onFocus);
     };
   }, [still]);
 
@@ -217,6 +291,11 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
         <i className="sing-scrim" />
         {!still && <canvas aria-hidden="true" />}
         <div className="sing-head">{head}</div>
+        <div className="sing-dots" aria-hidden="true">
+          {REELS.map((r, n) => (
+            <i key={r.href} data-on={n === active} />
+          ))}
+        </div>
         <div className="night-foot">
           <a className="link-pill is-full sing-watch" href={REELS[active].href} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
             Watch

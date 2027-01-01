@@ -798,6 +798,23 @@ html[data-theme='light'] .job-lines dt { color: #0a4f9c; }
   line-height: 1;
   letter-spacing: -0.035em;
 }
+.sing-dots { display: none; }
+@media (pointer: coarse) {
+  /* the height only catches a hard flick; a swipe turns the reel */
+  .sing { height: calc(100lvh + 300svh); }
+  .sing-dots {
+    position: absolute;
+    z-index: 5;
+    right: 14px;
+    top: 36svh;
+    display: grid;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .sing-dots i { width: 5px; height: 22px; border-radius: 3px; background: #fff; opacity: 0.4; transition: opacity 0.3s; }
+  .sing-dots i[data-on='true'] { opacity: 1; }
+  .is-still .sing-dots { display: none; }
+}
 .sing-watch { --pill: #ff5db1; --pill-ink: #1c0512; gap: 10px; }
 
 @media (min-aspect-ratio: 1/1) {
