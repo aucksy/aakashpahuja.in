@@ -250,7 +250,7 @@ export default function Sing({ still, head, children }: { still: boolean; head: 
     const onEnd = (e: TouchEvent) => {
       // a short, quick flick counts too
       const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
-      if (swipe === 'reels' && !turned && Math.abs(dy) > 16 && e.timeStamp - at < 220) turn(dy < 0 ? 1 : -1);
+      if (swipe === 'reels' && !turned && Math.abs(dy) > 16 && e.timeStamp - at < 350) turn(dy < 0 ? 1 : -1);
       swipe = 'page';
       touching = e.touches.length > 0;
     };
