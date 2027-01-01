@@ -9,10 +9,10 @@ import { useIsMobile } from '@/lib/useIsMobile';
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 
 /** Content that slides up into place as it's scrolled to — a pronounced y-rise
- *  + fade + unblur. The trigger is held until the element reaches ~60% of the
+ *  + fade. The trigger is held until the element reaches ~60% of the
  *  viewport height (just below centre) so the motion plays right as you arrive
  *  at it, rather than finishing a screen early. Honours reduced-motion (fade
- *  only, no travel/blur).
+ *  only, no travel).
  *
  *  `margin` (IntersectionObserver rootMargin) can be overridden — e.g. a shallow
  *  bottom ('0px 0px -10% 0px') for content that rests low at max scroll (the last
@@ -38,8 +38,8 @@ export function Reveal({
   style?: CSSProperties;
 }) {
   const reduced = useExperience((s) => s.reducedMotion);
-  const from = reduced ? { opacity: 0 } : { opacity: 0, y, filter: 'blur(8px)' };
-  const to = reduced ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' };
+  const from = reduced ? { opacity: 0 } : { opacity: 0, y };
+  const to = reduced ? { opacity: 1 } : { opacity: 1, y: 0 };
   const transition = reduced ? { duration: 0.3, delay } : { duration: 0.72, ease: EASE, delay };
   return immediate ? (
     <motion.div initial={from} animate={to} transition={transition} style={style}>

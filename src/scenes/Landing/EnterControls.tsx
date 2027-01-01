@@ -232,7 +232,7 @@ export default function EnterControls() {
               key="enter"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, filter: 'blur(6px)' }}
+              exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] as const }}
               style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}
             >
@@ -280,7 +280,9 @@ export default function EnterControls() {
               key="loading"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.15, filter: 'blur(10px)' }}
+              // No blur here: on a first visit the GPU stopped for 2-3 s to compile
+              // it, exactly at the burst, so the burst was never seen.
+              exit={{ opacity: 0, scale: 1.3 }}
               transition={{ duration: 0.5, ease: [0.2, 0.7, 0.2, 1] as const }}
               style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 'min(76vw,380px)', height: 'min(76vw,380px)' }}
             >
