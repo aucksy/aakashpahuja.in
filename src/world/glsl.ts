@@ -45,7 +45,7 @@ void main(){
   float air = h > 0. ? exp(-h*u_rim.y) : exp(h*u_rim.y*1.1);
   night = mix(night, night*.35+vec3(.006,.008,.022), body);
   night += u_rim.x*lean*(mix(u_tint,vec3(.75,.85,1.),.3)*air*.62+vec3(1.,.95,.95)*exp(-abs(h)*u_rim.y*7.)*.55);
-  day = mix(day, mix(vec3(1.,.90,.80),u_tint,.16), body*.72);
+  day = mix(day, mix(vec3(1.,.965,.93),u_tint,.08), body*.6);
   day = mix(day, vec3(1.,.99,.95), u_rim.x*lean*clamp(air*.55+exp(-abs(h)*u_rim.y*6.)*.5,0.,1.));
   vec3 c = mix(night, day, u_day);
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy)-.5)/255., 1.);

@@ -36,16 +36,16 @@ export const STOPS: Stop[] = [
   { shape: 'galaxy', wide: [0.4, 0.1, 0, 1.75], tall: [0.05, 0.02, 0, 1.2], is: AIR, look: [0.95, 1.1], core: 1, night: hex(0x3fb8d8), day: hex(0xff9a7a), turn: (t) => [1.02, t * 0.07, -0.34] },
   { shape: 'sea', wide: [0, -0.16, 0, 1], tall: [0, -0.2, 0, 1], is: [1, 0, 0, 0], look: [1.3, 1.15], night: hex(0xd8508f), day: hex(0xffb070), turn: () => [0, 0, 0] },
   { shape: 'hall', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.8], is: WAY, look: [1.9, 1.5], night: hex(0x6f63f2), day: hex(0x9b86f0), turn: (t) => [0, 0, t * 0.03] },
-  { shape: 'globe', wide: [0.6, 0.02, -0.2, 1.12], tall: [0.42, 0.34, -0.2, 0.66], is: BALL, look: [1.15, 0.95], rim: [1, 7], night: hex(0x3b78ff), day: hex(0x6f9be0), turn: (t) => [0.34, t * 0.09 + 2.9, 0.1] },
+  { shape: 'globe', wide: [0.6, 0.02, -0.2, 1.12], tall: [0.42, 0.34, -0.2, 0.66], is: BALL, look: [1.15, 0.95], rim: [1, 7], night: hex(0x3b78ff), day: hex(0x6f9be0), turn: (t) => [0.3, 0.2 + 0.75 * Math.sin(t * 0.11), 0.1] },
   { shape: 'tube', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.72], is: WAY, look: [1.8, 1.6], night: hex(0xff6a55), day: hex(0xff8f6a), turn: (t) => [0, 0, t * 0.05] },
   { shape: 'embers', wide: [0, 0, 0, 1], tall: [0, 0, 0, 1], is: [0, 0, 1, 0], look: [1, 1.25], night: hex(0x8b5bf7), day: hex(0xc79af0), turn: () => [0, 0, 0] },
-  { shape: 'edge', wide: [0, -6.05, -3, 4.7], tall: [0, -5.95, -3, 4.7], is: AIR, look: [1.25, 1.3], rim: [1, 3.4], night: hex(0xff5f8a), day: hex(0xffa27a), turn: (t) => [0, t * 0.025, 0] },
+  { shape: 'edge', wide: [0, -6.5, -3, 4.7], tall: [0, -6.45, -3, 4.7], is: AIR, look: [1.25, 1.3], rim: [1, 3.4], night: hex(0xff5f8a), day: hex(0xffa27a), turn: (t) => [0, t * 0.025, 0] },
 ];
 
 const START: Stop = { ...STOPS[0], shape: 'ring', wide: [0, 0, 0, 0.25], tall: [0, 0, 0, 0.25], look: [1, 0.9], core: 0, turn: (t) => [0, 0, t * 0.5] };
 
 const NIGHT: V3[] = [[0.36, 0.9, 0.88], [0.55, 0.48, 0.97], [1, 0.42, 0.7]];
-const DAY: V3[] = [[0.87, 0.38, 0.4], [0.93, 0.6, 0.27], [0.2, 0.52, 0.58]];
+const DAY: V3[] = [[0.96, 0.5, 0.48], [0.98, 0.73, 0.35], [0.36, 0.71, 0.74]];
 
 function spin([x, y, z]: V3): Float32Array {
   const [a, b, c, d, e, f] = [Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)];
@@ -218,8 +218,10 @@ export class World {
     gl.uniform4fv(this.u(p, 'u_isB'), to.is);
     gl.uniformMatrix3fv(this.u(p, 'u_turnA'), false, spin(from.turn(v.time)));
     gl.uniformMatrix3fv(this.u(p, 'u_turnB'), false, spin(to.turn(v.time)));
-    gl.uniform2fv(this.u(p, 'u_lookA'), from.look);
-    gl.uniform2fv(this.u(p, 'u_lookB'), to.look);
+    // On a phone the words stand right on the lights, most of all by day.
+    const calm = tall ? 0.82 - 0.27 * v.day : 1 - 0.2 * v.day;
+    gl.uniform2f(this.u(p, 'u_lookA'), from.look[0] * calm, from.look[1]);
+    gl.uniform2f(this.u(p, 'u_lookB'), to.look[0] * calm, to.look[1]);
     gl.uniform3fv(this.u(p, 'u_ptr'), v.ptr);
     for (let i = 0; i < 3; i++) {
       const k = i === 0 ? 0.55 : 0.15; // the colour of the place leads
