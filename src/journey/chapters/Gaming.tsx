@@ -1,7 +1,8 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Chapter from '../Chapter';
-import { Kicker, Reveal, h2Style } from '../ui';
+import Enter, { usePlace } from '../Enter';
+import { Kicker, h2Style } from '../ui';
 import { useStacked } from '@/lib/useStacked';
 import { useExperience } from '@/store/useExperience';
 
@@ -30,8 +31,9 @@ const SLANT = 7;
 /** Desktop: point at a world and it opens; the others slide aside. */
 function Portals() {
   const [open, setOpen] = useState(0);
+  const [ref, place] = usePlace<HTMLDivElement>();
   return (
-    <div className="bleed portals">
+    <div ref={ref} className="bleed portals" data-place={place}>
       {GAMES.map((g, i) => {
         const on = i === open;
         const x = i * N + (i > open ? OPEN - N : 0) - (i > 0 ? SLANT / 2 : 0);
@@ -49,7 +51,7 @@ function Portals() {
             onPointerEnter={() => setOpen(i)}
             onFocus={() => setOpen(i)}
             onClick={() => setOpen(i)}
-            style={{ '--glow': g.glow, transform: `translate3d(${x}vw,0,0)` } as CSSProperties}
+            style={{ '--glow': g.glow, '--i': i, transform: `translate3d(${x}vw,0,0)` } as CSSProperties}
           >
             <span className="portal-in">
               <img src={g.img} alt="" loading="lazy" decoding="async" draggable={false} style={{ objectPosition: g.pos, transform: on ? 'none' : `translate3d(${shift}vw,0,0)` }} />
@@ -85,26 +87,36 @@ export default function Gaming() {
   const reduced = useExperience((s) => s.reducedMotion);
   return (
     <Chapter id="gaming" label="Gaming">
-      <Kicker n="07" accent="var(--violet)">
-        Gaming — four worlds
-      </Kicker>
-      <Reveal>
+      <Enter from="left">
+        <Kicker n="07" accent="var(--violet)" plain>
+          Gaming — four worlds
+        </Kicker>
+      </Enter>
+      <Enter from="left" delay={0.06}>
         <h2 style={{ ...h2Style, maxWidth: '18ch' }}>Worlds the road passes through.</h2>
-      </Reveal>
+      </Enter>
       {stacked ? (
         <div className="bleed portal-stack">
-          {GAMES.map((g) => <PortalCard key={g.title} g={g} still={reduced} />)}
+          {GAMES.map((g, i) => (
+            <Enter key={g.title} from={i % 2 ? 'right' : 'left'}>
+              <PortalCard g={g} still={reduced} />
+            </Enter>
+          ))}
         </div>
       ) : (
         <Portals />
       )}
       <div className="link-row">
+        <Enter from="up">
         <a className="link-pill is-full" href="https://www.youtube.com/@gamingots108" target="_blank" rel="noreferrer">
           Gaming on the Side on YouTube
         </a>
+        </Enter>
+        <Enter from="up" delay={0.08}>
         <a className="link-pill" href="https://www.instagram.com/gamingots108/" target="_blank" rel="noreferrer">
           @gamingots108 on Instagram
         </a>
+        </Enter>
       </div>
     </Chapter>
   );

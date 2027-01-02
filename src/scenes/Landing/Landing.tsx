@@ -2,7 +2,7 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { useExperience } from '@/store/useExperience';
 import { audio } from '@/audio/AudioEngine';
 import { loadSignal } from './loadSignal';
-import PortalRings from './PortalRings';
+import Portal from './Portal';
 import EnterControls from './EnterControls';
 import NoWebGLFallback from '@/components/NoWebGLFallback';
 import Journey from '@/journey/Journey';
@@ -29,8 +29,8 @@ function GlassLoader() {
 }
 
 /**
- * The whole experience: a persistent fixed WebGL world (overture ripple → burst
- * dance → neon city) with the overture HUD over it, and the scrolling Journey
+ * The whole experience: the glass first screen (ripple → dance → burst), the world of
+ * lights that opens inside its sound circle, the HUD over both, and the scrolling Journey
  * (Hero → Apps → Fitness → Guitar → Gaming → Contact) that unlocks once
  * the visitor is inside. One continuous world — never a page load (§01).
  */
@@ -69,7 +69,7 @@ export default function Landing() {
 
   // The avatar walk-in was retired (§ user). Release its loader gate up-front,
   // exactly as the asset-absent fallback always did — the loader now runs on
-  // the phrase clock + the world-video download alone (the proven phone path;
+  // the phrase clock + the building of the world alone (the proven phone path;
   // the count-in and burst are byte-identical to a missing-avatar load).
   useEffect(() => {
     loadSignal.avatarProgress = 1;
@@ -96,15 +96,16 @@ export default function Landing() {
 
   return (
     <>
-      {/* z:0 — the cinematic world video (city / beach) behind everything */}
-      <WorldBackdrop />
       {/* z:1 — the glass canvas; at world the visitor flies through it */}
       <div className="glass-stage" data-open={phase === 'world'}>
         <Suspense fallback={<GlassLoader />}>
           <RippleGlass />
         </Suspense>
       </div>
-      {(phase === 'burst' || phase === 'world') && <PortalRings open={phase === 'world'} />}
+      {/* z:1, over the glass — the world, which opens as a door in the sound circle */}
+      <Portal>
+        <WorldBackdrop />
+      </Portal>
       <EnterControls />
       {/* The journey (Lenis + all its chapters + their canvas loops) is NOT
           mounted until we're in the world — so nothing competes with the

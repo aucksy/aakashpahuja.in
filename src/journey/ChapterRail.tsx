@@ -34,13 +34,13 @@ export default function ChapterRail() {
 
           {/* left rail */}
           <motion.nav
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, x: -12, y: '-50%' }}
+            animate={{ opacity: 1, x: 0, y: '-50%' }}
             exit={{ opacity: 0, x: -12 }}
             transition={{ delay: 0.3 }}
             aria-label="Chapters"
             className="chapter-rail"
-            style={{ position: 'fixed', left: 22, top: '50%', transform: 'translateY(-50%)', zIndex: 40, display: 'flex', flexDirection: 'column', gap: 2 }}
+            style={{ position: 'fixed', left: 22, top: '50%', zIndex: 40, display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             {CHAPTERS.map((c) => {
               const on = active === c.id;

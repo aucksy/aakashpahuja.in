@@ -1,145 +1,190 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useExperience } from '@/store/useExperience';
-import { worldVideoUrl, preloadedSrc, requestPreload } from '@/lib/videoPreload';
 import { useIsPhone } from '@/lib/useIsMobile';
+import { beatKick } from '@/audio/beat';
+import { World, STOPS, type Look } from '@/world/World';
+import { calmMoment, worldReady } from '@/world/ready';
 import { CHAPTERS } from './chapters';
 
 /**
- * The living world behind the glass (§ user spec #2/#4):
- *   dark  — a cinematic drive down a curving neon road through a sci-fi city
- *   light — a sandy palm-lined pathway easing toward a sunrise beach
- * Sits BEHIND the WebGL glass canvas. A dimming scrim over pre-softened footage
- * (see videoPreload) keeps typography readable while the world glows through. Looping is crossfaded
- * between two stacked <video> elements so the wrap is invisible.
+ * The living world behind the page: one swarm of lights that turns into a new shape at
+ * each place on the way down (galaxy, sea, corridor, globe, streams, embers, the edge
+ * of a planet). By night they are stars, by day petals. It sleeps while a full-screen
+ * scene covers it, and it slows nothing down: no film, no download.
  */
 
-const XFADE = 0.9; // seconds of crossfade at the loop point
+/** The places on the page, one for each stop of the world. */
+const places = () => {
+  const gates = document.querySelectorAll<HTMLElement>('.gate');
+  const by = (id: string) => document.getElementById(id);
+  return [by('hero'), by('about'), gates[0], by('career'), gates[1], by('gaming'), by('contact')] as (HTMLElement | null | undefined)[];
+};
 
-function CrossfadeLoop({ src }: { src: string }) {
-  const a = useRef<HTMLVideoElement>(null);
-  const b = useRef<HTMLVideoElement>(null);
-  const [active, setActive] = useState(0);
-  const switching = useRef(false);
+const COVERS = '.apps-stage, .weigh-night, .night-stage';
+const ENTER_S = 2.5;
 
-  useEffect(() => {
-    switching.current = false;
-    setActive(0);
-    const va = a.current;
-    if (va) {
-      va.currentTime = 0;
-      void va.play().catch(() => {});
-    }
-  }, [src]);
-
-  const onTime = (idx: number) => () => {
-    const cur = idx === 0 ? a.current : b.current;
-    const nxt = idx === 0 ? b.current : a.current;
-    if (!cur || !nxt || active !== idx || switching.current) return;
-    if (cur.duration && cur.duration - cur.currentTime < XFADE) {
-      switching.current = true;
-      nxt.currentTime = 0;
-      void nxt.play().catch(() => {});
-      setActive(idx === 0 ? 1 : 0);
-      window.setTimeout(() => {
-        cur.pause();
-        switching.current = false;
-      }, XFADE * 1000 + 80);
-    }
-  };
-
-  const style = (on: boolean): React.CSSProperties => ({
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    objectFit: 'cover',
-    opacity: on ? 1 : 0,
-    transition: `opacity ${XFADE}s ease`,
-  });
-
-  return (
-    <>
-      <video ref={a} src={src} muted playsInline autoPlay preload="auto" onTimeUpdate={onTime(0)} style={style(active === 0)} />
-      <video ref={b} src={src} muted playsInline preload="auto" onTimeUpdate={onTime(1)} style={style(active === 1)} />
-    </>
-  );
-}
-
-/** One chapter's light: two soft glows painted once into a tiny canvas that the
- *  page stretches over the screen. As CSS gradients they made the GPU stop for
- *  ~0.4 s on a first visit, at the very moment the world opens. */
-function Tint({ accent, theme, on }: { accent: string; theme: string; on: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    // one frame later, so the theme's colours are in place
-    const id = requestAnimationFrame(() => {
-      const el = ref.current;
-      // CPU canvas on purpose: painting it must not touch the GPU
-      const ctx = el?.getContext('2d', { willReadFrequently: true });
-      if (!el || !ctx) return;
-      const rgb = (getComputedStyle(el).color.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).join(',');
-      const { width: w, height: h } = el;
-      ctx.clearRect(0, 0, w, h);
-      for (const [x, y, rx, ry, a] of [
-        [0.88, 0.12, 0.5, 0.43, 0.34],
-        [0.06, 0.92, 0.43, 0.4, 0.22],
-      ]) {
-        ctx.save();
-        ctx.translate(x * w, y * h);
-        ctx.scale(rx * w, ry * h);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        g.addColorStop(0, `rgba(${rgb},${a})`);
-        g.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(-1, -1, 2, 2);
-        ctx.restore();
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, [accent, theme]);
-  return <canvas ref={ref} width={160} height={90} className="world-tint" data-on={on} style={{ color: accent }} />;
+function hexOf(accent: string): [number, number, number] {
+  const name = /var\((--[\w-]+)\)/.exec(accent)?.[1];
+  const hex = (name ? getComputedStyle(document.documentElement).getPropertyValue(name) : accent).trim();
+  const n = parseInt(hex.slice(1), 16);
+  return Number.isNaN(n) ? [0.4, 0.5, 0.9] : [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
 export default function WorldBackdrop() {
-  const phase = useExperience((s) => s.phase);
-  const theme = useExperience((s) => s.theme);
-  const isMobile = useIsPhone();
-  const show = phase === 'burst' || phase === 'world';
+  const ref = useRef<HTMLCanvasElement>(null);
+  const isPhone = useIsPhone();
+  const phone = useRef(isPhone);
+  phone.current = isPhone;
 
-  // Theme toggled mid-journey → fetch the other world in the background.
-  // Desktop during LOADING defers until the count-in lands (same reason as
-  // EnterControls — keep the gather window clear); burst/world and phones
-  // fetch immediately, exactly as before.
   useEffect(() => {
-    if (phase !== 'overture') requestPreload(worldVideoUrl(theme), !isMobile && phase === 'loading');
-  }, [phase, theme, isMobile]);
+    const canvas = ref.current;
+    if (!canvas) return;
+    let alive = true;
+    let raf = 0;
+    let undo = () => {};
+    const state = useExperience.getState;
 
-  const active = useExperience((s) => s.activeChapter);
+    const start = (world: World) => {
+      const small = phone.current;
+      let sharp = 1;
+      const size = () => {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w && h) world.resize(w, h, Math.min(window.devicePixelRatio || 1, small ? 1.6 : 1.5, Math.sqrt(1_900_000 / (w * h))) * sharp);
+      };
+      size();
 
-  if (!show) return null;
-  const src = preloadedSrc(worldVideoUrl(theme));
-  const light = theme === 'light';
+      // --- where the page is ---
+      let spots: { from: number; to: number }[] = [];
+      const measure = () => {
+        const vh = window.innerHeight;
+        spots = [];
+        for (const el of places()) {
+          if (!el) break;
+          const r = el.getBoundingClientRect();
+          const top = r.top + window.scrollY;
+          spots.push({ from: top + vh * 0.3, to: Math.max(top + vh * 0.3, top + r.height - vh * 0.3) });
+        }
+      };
+      const flowAt = (y: number) => {
+        for (let i = 0; i < spots.length; i++) {
+          if (y <= spots[i].to) {
+            if (i === 0 || y >= spots[i].from) return i;
+            const last = spots[i - 1].to;
+            return i - 1 + (y - last) / Math.max(1, spots[i].from - last);
+          }
+        }
+        return Math.max(0, spots.length - 1);
+      };
+      let covered = false;
+      const cover = () => {
+        const vh = window.innerHeight;
+        covered = [...document.querySelectorAll<HTMLElement>(COVERS)].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.top <= 1 && r.bottom >= vh - 1 && Number(getComputedStyle(el).opacity) > 0.99;
+        });
+      };
 
-  return (
-    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, overflow: 'hidden', background: light ? '#f2d7bf' : '#05060b' }}>
-      <div className="world-footage" data-open={phase === 'world'}>
-        <CrossfadeLoop key={src} src={src} />
-      </div>
-      {/* the scrim — dims so type stays comfortably readable (§ #6) */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background: light
-            ? 'linear-gradient(rgba(255,247,238,0.34), rgba(255,247,238,0.14) 40%, rgba(255,247,238,0.55))'
-            : 'linear-gradient(rgba(4,5,10,0.74), rgba(4,5,10,0.6) 40%, rgba(4,5,10,0.87))',
-          transition: 'background 1.2s ease',
-        }}
-      />
-      {/* each chapter lights the world in its own colour (opacity only) */}
-      {CHAPTERS.map((c) => (
-        <Tint key={c.id} accent={c.accent} theme={theme} on={phase === 'world' && active === c.id} />
-      ))}
-    </div>
-  );
+      const v: Look = { time: 0, enter: 0, flow: 0, day: state().theme === 'light' ? 1 : 0, beat: 0, burst: 0, travel: 0, way: 0, tint: hexOf(CHAPTERS[0].accent), ptr: [0, 0, 0] };
+      let then = performance.now();
+      let born = 0;
+      let tick = 0;
+      let slow = 0;
+      let goal = v.tint;
+      let goalOf = '';
+      const ptr = { x: 0, y: 0, on: 0 };
+
+      const frame = (now: number) => {
+        raf = requestAnimationFrame(frame);
+        const st = state();
+        if (st.phase !== 'burst' && st.phase !== 'world') {
+          then = now;
+          return;
+        }
+        if (tick++ % 8 === 0) {
+          cover();
+          if (tick % 32 === 1) measure();
+        }
+        const ms = now - then;
+        then = now;
+        if (covered && born && v.enter >= 1) return;
+        const dt = Math.min(0.05, ms / 1000);
+        if (!born) born = now;
+
+        // Too slow for a second: softer picture first, then fewer lights.
+        if (v.enter >= 1 && ms < 400) {
+          slow += ms > 24 ? 1 : -1.5;
+          if (slow < 0) slow = 0;
+          if (slow > 45) {
+            slow = -60;
+            if (sharp > 0.6) {
+              sharp *= 0.75;
+              size();
+            } else world.lighten();
+          }
+        }
+
+        const age = (now - born) / 1000;
+        const e = Math.min(1, Math.max(0, age - 0.25) / ENTER_S);
+        v.enter = st.reducedMotion ? 1 : 1 - Math.pow(1 - e, 2.2);
+        if (e >= 1) v.enter = 1;
+        v.burst = st.reducedMotion ? 0 : Math.max(0, Math.sin(Math.min(1, Math.max(0, age - 0.35) / 1.9) * Math.PI)) * 0.7;
+        v.time += st.reducedMotion ? 0 : dt;
+        const y = window.scrollY + window.innerHeight / 2;
+        const to = flowAt(y);
+        v.flow += (to - v.flow) * (1 - Math.exp(-dt * (Math.abs(to - v.flow) > 1.4 ? 14 : 6)));
+        const page = document.documentElement.scrollHeight - window.innerHeight;
+        v.way += (Math.min(1, window.scrollY / Math.max(1, page)) - v.way) * (1 - Math.exp(-dt * 3));
+        v.travel = (v.time * 0.5 + (window.scrollY / window.innerHeight) * 2.6) % 12;
+        v.beat = st.reducedMotion || !st.audioStarted ? 0 : beatKick(false);
+        v.day += ((st.theme === 'light' ? 1 : 0) - v.day) * (1 - Math.exp(-dt * 4));
+        const key = st.activeChapter + st.theme;
+        if (key !== goalOf) {
+          goalOf = key;
+          goal = hexOf((CHAPTERS.find((c) => c.id === st.activeChapter) ?? CHAPTERS[0]).accent);
+        }
+        for (let i = 0; i < 3; i++) v.tint[i] += (goal[i] - v.tint[i]) * (1 - Math.exp(-dt * 2.5));
+        ptr.on *= Math.exp(-dt * 1.6);
+        v.ptr = [ptr.x, ptr.y, ptr.on];
+        world.draw(v);
+      };
+      world.draw(v); // the first picture now, so the graphics card has done its work before the burst
+      raf = requestAnimationFrame(frame);
+
+      const onPtr = (e: PointerEvent) => {
+        const h = window.innerHeight / 2;
+        ptr.x = (e.clientX - window.innerWidth / 2) / h;
+        ptr.y = -(e.clientY - h) / h;
+        ptr.on = 1;
+      };
+      window.addEventListener('pointermove', onPtr, { passive: true });
+      const ro = new ResizeObserver(size);
+      ro.observe(canvas);
+      undo = () => {
+        window.removeEventListener('pointermove', onPtr);
+        ro.disconnect();
+      };
+    };
+
+    const rest = () => new Promise<void>((go) => ('requestIdleCallback' in window ? requestIdleCallback(() => go(), { timeout: 120 }) : setTimeout(go, 16)));
+    void (async () => {
+      try {
+        await calmMoment(() => state().phase !== 'overture');
+        if (!alive) return;
+        const world = await World.build(canvas, phone.current ? 6500 : 12000, rest);
+        if (alive) start(world);
+      } catch (e) {
+        console.warn('[world]', e); // the plain colour behind the canvas stays
+      }
+      worldReady.done = true;
+    })();
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      undo();
+    };
+  }, []);
+
+  return <canvas ref={ref} className="world" data-stops={STOPS.length} />;
 }

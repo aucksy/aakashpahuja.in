@@ -11,6 +11,8 @@ export interface AppEntry {
   /** Phone screens, the best one first. Each one shows once. */
   screens: string[];
   link?: { href: string; label: string };
+  /** A film on YouTube, by its id. */
+  film?: string;
 }
 
 export const MAIL = 'connect@aakashpahuja.in';
@@ -48,6 +50,7 @@ export const APPS: AppEntry[] = [
     icon: '/assets/icon-dialed.webp',
     screens: [],
     link: askToTest('Dialed', 'My watch (it needs Wear OS 6 or newer):\n[write its name here]'),
+    film: 'jkYt1qsCS6o',
   },
   {
     name: 'Spends',

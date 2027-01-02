@@ -152,59 +152,57 @@ html::-webkit-scrollbar {
   100% { transform: scale(4.2); opacity: 0; visibility: hidden; }
 }
 
-.world-footage {
-  position: absolute;
-  inset: 0;
-  transform: scale(1.5);
-  transform-origin: 50% 46%;
-}
-.world-footage[data-open='true'] {
-  animation: world-arrive 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-@keyframes world-arrive {
-  from { transform: scale(1.5); }
-  to { transform: scale(1.001); }
-}
-
-.portal-light {
+/* The door into the world (Portal.tsx). Shut: nothing. Opening: a round hole that grows.
+   Open: the world fills the screen and stays. */
+.portal-door {
   position: fixed;
   inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
+  --door: 2000px; /* across; Portal.tsx measures it */
+  --mid: 50vh; /* the middle of the window */
 }
-.portal-light canvas {
-  grid-area: 1 / 1;
-  width: 46vmin;
-  height: 46vmin;
+.portal-hole {
+  position: absolute;
+  left: calc(50% - var(--door) / 2);
+  top: calc(50% - var(--door) / 2);
+  width: var(--door);
+  height: var(--door);
+  overflow: hidden;
+  border-radius: 50%;
+  background: #05060b;
+  will-change: transform;
+}
+html[data-theme='light'] .portal-hole { background: #fae7d3; }
+.portal-in {
+  position: absolute;
+  left: calc(50% - 50vw);
+  top: calc(50% - var(--mid));
+  transform-origin: 50% var(--mid);
+  will-change: transform;
+}
+/* lvh: it also fills the strip that a phone frees when its address bar goes */
+.portal-in,
+.world {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+}
+.portal-door[data-door='shut'] .portal-hole { opacity: 0; transform: scale(0.004); }
+.portal-door[data-door='open'] .portal-hole { inset: 0 0 auto; width: 100vw; height: 100vh; height: 100lvh; border-radius: 0; will-change: auto; }
+.portal-door[data-door='open'] .portal-in { inset: 0; will-change: auto; }
+.portal-door > canvas {
+  position: absolute;
+  left: calc(50% - 224px);
+  top: calc(50% - 224px);
+  width: 448px;
+  height: 448px;
   opacity: 0;
   will-change: transform, opacity;
 }
-.portal-light[data-open='true'] canvas {
-  animation: portal-ring 1.25s cubic-bezier(0.3, 0, 0.3, 1) forwards;
-}
-.portal-light canvas:nth-child(2) { animation-delay: 0.13s !important; }
-.portal-light canvas:nth-child(3) { animation-delay: 0.26s !important; }
-@keyframes portal-ring {
-  0% { transform: scale(0.5); opacity: 0; }
-  18% { opacity: 0.95; }
-  100% { transform: scale(5.5); opacity: 0; }
-}
-
-/* Each chapter lights the world in its own colour. */
-.world-tint {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-}
-.world-tint[data-on='true'] {
-  opacity: 1;
-}
+.portal-door[data-door='open'] > canvas { display: none; }
 
 /* The chapter rail needs room — hide it on narrower viewports (§15). */
 @media (max-width: 1180px) {

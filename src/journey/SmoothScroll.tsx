@@ -4,6 +4,13 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useExperience } from '@/store/useExperience';
 
+let current: Lenis | null = null;
+/** Stops the page while something lies over it. */
+export function holdScroll(hold: boolean) {
+  if (hold) current?.stop();
+  else current?.start();
+}
+
 /**
  * Lenis inertial smooth-scroll normalised into the single master playhead
  * (§13). Scroll is LOCKED through the overture/burst and only released once the
@@ -27,7 +34,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
       smoothWheel: !reduced,
       anchors: { offset: 0, onComplete: () => {} },
     });
-    lenisRef.current = lenis;
+    lenisRef.current = current = lenis;
     lenis.stop();
 
     lenis.on('scroll', (e: { progress: number }) => {
@@ -45,7 +52,7 @@ export default function SmoothScroll({ children }: { children: ReactNode }) {
     return () => {
       cancelAnimationFrame(raf);
       lenis.destroy();
-      lenisRef.current = null;
+      lenisRef.current = current = null;
     };
   }, [setScroll, reduced]);
 

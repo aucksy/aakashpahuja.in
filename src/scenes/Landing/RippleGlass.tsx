@@ -9,7 +9,7 @@ import { dprCap, type Quality } from '@/lib/env';
 import { glassTier, degradeTier, forceLite, tierDprScale, tierPost, type GlassTier } from '@/lib/perfTier';
 import { lerpPalette } from '@/theme/palettes';
 import { audio } from '@/audio/AudioEngine';
-import { worldVideoUrl, preloadProgress } from '@/lib/videoPreload';
+import { worldReady } from '@/world/ready';
 import { SceneBeneath } from './SceneBeneath';
 import { loadSignal } from './loadSignal';
 import { MAX, vertexShader, fragmentShader } from './rippleShader';
@@ -383,13 +383,11 @@ function Ripple({ onDegrade }: { onDegrade: (steps: number) => void }) {
         }
       } else {
         // DANCE: loader = one 8-beat phrase on the playback clock AND the world
-        // video download AND the avatar's walk-in resolving into his final pose
-        // (§ user spec — loading finishes only when assets are loaded and the
-        // avatar has done its animation). Burst still fires ON a beat.
+        // being built (§ user spec — loading finishes only when everything is
+        // ready). Burst still fires ON a beat.
         const onGrid = audio.hasGrid() && playT != null;
         const elapsed = onGrid ? Math.max(0, (playT as number) - s.lockPlayT) : time - s.lockWall;
-        const videoP = preloadProgress(worldVideoUrl(st.theme));
-        const p = Math.min(elapsed / s.phrase, videoP, loadSignal.avatarProgress);
+        const p = Math.min(elapsed / s.phrase, worldReady.done ? 1 : 0.9, loadSignal.avatarProgress);
         if (p >= 1 && (!onGrid || gridBeat)) {
           loadSignal.progress = 1;
           s.burstStart = time;
@@ -544,8 +542,8 @@ export default function RippleGlass() {
   const quality = useExperience((s) => s.quality);
   const reduced = useExperience((s) => s.reducedMotion);
   const phase = useExperience((s) => s.phase);
-  // At world the whole glass canvas flies past (CSS) to reveal the cinematic
-  // world VIDEO behind it (WorldBackdrop, z:0). Post stays on until the glass is
+  // At world the whole glass canvas flies past (CSS) around the door that opens
+  // in its middle (Portal). Post stays on until the glass is
   // gone: dropping it at `world` made the glow pop off in a single frame.
   const world = phase === 'world';
   // Measured GPU tier — the overture probe (in Ripple) steps this down on

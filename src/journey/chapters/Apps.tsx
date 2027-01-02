@@ -6,6 +6,7 @@ import { isTouch } from '@/lib/env';
 import { APPS, MAIL, type AppEntry } from '../apps';
 import { setNight } from '../night';
 import { follow } from '../follow';
+import Film from '../Film';
 import type { MomentProps } from '../stage/moments/kit';
 import MettleUpMoment from '../stage/moments/MettleUp';
 import DialedMoment from '../stage/moments/Dialed';
@@ -49,11 +50,14 @@ function Copy({ app, t }: { app: AppEntry; t: MotionValue<number> }) {
       <p className="app-tag">{app.tag}</p>
       <motion.div className="app-late" style={{ '--late': late, '--late-seen': lateSeen } as never}>
         <p className="app-desc">{app.desc}</p>
+        <div className="app-links">
         {app.link && (
           <a className="app-link" href={app.link.href} target={app.link.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">
             {app.link.label}
           </a>
         )}
+        {app.film && <Film id={app.film} title={`${app.name}: the film`} label="Watch promo" />}
+        </div>
         {app.link?.href.startsWith('mailto') && <p className="app-mail">{MAIL}</p>}
       </motion.div>
     </div>

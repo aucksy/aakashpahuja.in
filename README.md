@@ -87,8 +87,8 @@ a clean later upgrade (see `ASSETS_TODO.md`).
   texture `SRGBColorSpace` forced a slow upload (18.6 ms vs 2.9 ms per frame).
   Keep it `NoColorSpace`; the shader decodes.
 - No `shadowBlur` or new gradients per frame in `SceneBeneath` — bake a sprite.
-- No full-screen `backdrop-filter` over video — the blur is baked into the
-  `world-*-soft.mp4` files (720p, gblur 3.33, saturation 1.12).
+- No film behind the page. The world is one swarm of lights (`src/world`), it sleeps
+  while a full-screen scene covers it, and it gets softer, then thinner, on a slow machine.
 - No animated `filter: blur()` on the entry, and no CSS gradients that scale up:
   both froze the GPU for 1.5-3 s on a first visit. Paint once, then move it.
 - One Fontshare link per font: a link with two families returns only the first.
@@ -119,11 +119,9 @@ under the weigh-in.
 | **7** | **GitHub — contribution constellation (SC-08)** | ✅ *(sample data)* |
 | **8** | **Arrival / Contact (SC-09)** | ✅ |
 
-**Two worlds, two real environments** (`src/journey/WorldBackdrop.tsx`): the dark
-"Neon Nightfall" city (`world-city-soft.mp4`) and the light "Golden Daybreak" beach
-(`world-beach-soft.mp4`) crossfade behind the journey, with a GPU chroma-keyed avatar
-(`src/journey/AvatarIntro.tsx`) walking in as the tour guide. The glass overlay
-dissolves into the world at T1. The Hero is type-driven (no video monolith).
+**Two worlds** (`src/journey/WorldBackdrop.tsx`, `src/world`): one swarm of lights that
+turns into a new shape at each place on the page. Night: stars. Day: petals and a low sun.
+It opens as a door inside the sound circle of the first screen (`Portal.tsx`).
 
 **⚑ THE PERFECT LANDING IS LOCKED:** git tag `perfect-landing` (commit `ce03346`).
 `git checkout perfect-landing` restores it; `git diff perfect-landing -- src/scenes/Landing`

@@ -1,31 +1,12 @@
-import { type CSSProperties } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Chapter from '../Chapter';
-import { Kicker, Reveal, h2Style } from '../ui';
-import { useIsMobile } from '@/lib/useIsMobile';
+import { Kicker } from '../ui';
+import { useExperience } from '@/store/useExperience';
 
-// "Hello" — the person behind the products (§ user). A taped studio portrait
-// beside the intro prose and proof-point chips, carried over from the print
-// site's copy but dressed in this world's glass.
-
-const feelStyle: CSSProperties = {
-  fontFamily: 'var(--font-serif)',
-  fontStyle: 'italic',
-  background: 'linear-gradient(100deg,var(--gold),var(--coral),var(--magenta))',
-  WebkitBackgroundClip: 'text',
-  backgroundClip: 'text',
-  color: 'transparent',
-};
-
-const bodyStyle: CSSProperties = {
-  fontFamily: 'var(--font-body)',
-  fontSize: 'clamp(15.5px,1.6vw,19px)',
-  lineHeight: 1.7,
-  color: 'var(--muted)',
-  maxWidth: '58ch',
-  margin: '0 0 18px',
-};
-
-const strongStyle: CSSProperties = { color: 'var(--ink)', fontWeight: 600 };
+// "Hello": the person behind the products. The screen holds still here, and the scroll
+// throws the things in from their own sides: the photo lands, the tape sticks on it,
+// the words and the facts follow. Then each one leaves on its own way.
 
 const STATS = [
   { n: '9+', label: 'years at Amex' },
@@ -34,80 +15,88 @@ const STATS = [
   { n: '∞', label: 'black coffee' },
 ] as const;
 
-export default function About() {
-  const isMobile = useIsMobile();
-  return (
-    <Chapter id="about" label="Hello">
-      {/* ONE Reveal for the whole section (§ user): kicker, portrait, heading,
-          prose and chips arrive together as a single unit on both layouts —
-          no per-element stagger, no image trailing the text. */}
-      <Reveal>
-        <Kicker n="02" accent="var(--gold)" plain>
-          Hello
-        </Kicker>
-        <div
-          style={
-            isMobile
-              ? { display: 'flex', flexDirection: 'column', gap: 36 }
-              : { display: 'grid', gridTemplateColumns: 'minmax(0,0.9fr) minmax(0,1.1fr)', gap: 'clamp(40px,5.5vw,76px)', alignItems: 'start' }
-          }
-        >
-          {/* The portrait, taped up like a keepsake over the world. */}
-          <div style={{ position: 'relative', maxWidth: isMobile ? 320 : 430, margin: isMobile ? '10px auto 0' : undefined, transform: 'rotate(-1.6deg)' }}>
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                top: -12,
-                left: '50%',
-                width: 96,
-                height: 26,
-                zIndex: 1,
-                transform: 'translateX(-50%) rotate(-3.5deg)',
-                background: 'linear-gradient(rgba(224,207,170,0.38),rgba(224,207,170,0.22))',
-                border: '1px solid rgba(255,255,255,0.16)',
-                borderRadius: 3,
-              }}
-            />
-            {/* Eager on purpose: lazy-loading made the JPEG start downloading only
-                on approach, so the reveal could play around a half-loaded image.
-                The journey mounts at world — the file is ready long before scroll. */}
-            <img
-              src="/assets/portrait-studio.jpg"
-              alt="Aakash in his home studio at night — a guitar, synth and a code-lit monitor behind him"
-              style={{ width: '100%', height: 'auto', aspectRatio: '1 / 1', objectFit: 'cover', display: 'block', borderRadius: 18, border: '1px solid var(--glass-border)', boxShadow: '0 30px 80px -30px rgba(0,0,0,0.7)' }}
-            />
-          </div>
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const settle = (v: number) => 1 - Math.pow(1 - v, 3);
+const leave = (v: number) => v * v;
 
-          <div>
-            <h2 style={{ ...h2Style, maxWidth: '18ch' }}>
-              Obsessed with how it works — <span style={feelStyle}>and how it feels.</span>
+// The story runs from 0 (its top edge enters the screen) to 1 (its bottom edge leaves).
+const OUT = [0.66, 0.9];
+
+interface Path {
+  /** when it comes in */
+  at: [number, number];
+  /** x vw, y svh, turn, size: where it comes from and where it goes */
+  from: [number, number, number, number];
+  to: [number, number, number, number];
+}
+
+function Fly({ p, path, children, className }: { p: MotionValue<number>; path: Path; children: ReactNode; className?: string }) {
+  const still = useExperience((s) => s.reducedMotion);
+  const way = (k: 0 | 1 | 2 | 3) => (v: number) => {
+    const rest = k === 3 ? 1 : 0;
+    const a = settle(clamp((v - path.at[0]) / (path.at[1] - path.at[0])));
+    const b = leave(clamp((v - OUT[0]) / (OUT[1] - OUT[0])));
+    return rest + (path.from[k] - rest) * (1 - a) + (path.to[k] - rest) * b;
+  };
+  const x = useTransform(p, (v) => `${way(0)(v)}vw`);
+  const y = useTransform(p, (v) => `${way(1)(v)}svh`);
+  const rotate = useTransform(p, way(2));
+  const scale = useTransform(p, way(3));
+  const opacity = useTransform(p, (v) => clamp((v - path.at[0]) / ((path.at[1] - path.at[0]) * 0.45)) * (1 - clamp((v - OUT[0] - 0.08) / (OUT[1] - OUT[0] - 0.1))));
+  return (
+    <motion.div className={className} style={still ? undefined : { x, y, rotate, scale, opacity, willChange: 'transform, opacity' }}>
+      {children}
+    </motion.div>
+  );
+}
+
+export default function About() {
+  const ref = useRef<HTMLDivElement>(null);
+  const still = useExperience((s) => s.reducedMotion);
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const tape = useTransform(p, (v) => 1 + 1.6 * (1 - settle(clamp((v - 0.32) / 0.07))));
+  const tapeOn = useTransform(p, [0.32, 0.345], [0, 1]);
+  return (
+    <Chapter id="about" label="Hello" pinned>
+      <div ref={ref} className="hello" data-still={still}>
+        <div className="hello-stage">
+          <Fly p={p} className="hello-photo" path={{ at: [0.08, 0.36], from: [-62, 26, -26, 1.12], to: [-46, -30, -14, 0.9] }}>
+            <img src="/assets/portrait-studio.jpg" alt="Aakash in his home studio at night — a guitar, synth and a code-lit monitor behind him" />
+            <motion.i style={still ? undefined : { scale: tape, opacity: tapeOn }} />
+          </Fly>
+          <div className="hello-words">
+            <Fly p={p} path={{ at: [0.12, 0.34], from: [30, 0, 0, 1], to: [20, -16, 0, 1] }}>
+              <Kicker n="02" accent="var(--gold)" plain>
+                Hello
+              </Kicker>
+            </Fly>
+            <h2>
+              <Fly p={p} path={{ at: [0.13, 0.37], from: [58, 4, 5, 1], to: [52, -12, 6, 1] }}>
+                Obsessed with how it works —
+              </Fly>
+              <Fly p={p} className="hello-feel" path={{ at: [0.17, 0.4], from: [64, 12, 9, 1], to: [60, 2, -6, 1] }}>
+                and how it feels.
+              </Fly>
             </h2>
-            <p style={bodyStyle}>
-              <strong style={strongStyle}>Products at American Express by day.</strong> My own apps by night.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
-              {STATS.map((s) => (
-                <div
-                  key={s.label}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '9px 16px',
-                    borderRadius: 999,
-                    background: 'var(--card-fill)',
-                    border: '1px solid var(--glass-border)',
-                  }}
-                >
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--gold)' }}>{s.n}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, letterSpacing: '0.05em', color: 'var(--muted)' }}>{s.label}</span>
-                </div>
+            <Fly p={p} path={{ at: [0.2, 0.42], from: [44, 20, 0, 1], to: [44, 14, 0, 1] }}>
+              <p>
+                <strong>Products at American Express by day.</strong> My own apps by night.
+              </p>
+            </Fly>
+            <ul>
+              {STATS.map((s, i) => (
+                <li key={s.label}>
+                <Fly p={p} path={{ at: [0.24 + i * 0.022, 0.4 + i * 0.022], from: [8 + i * 5, 46, i % 2 ? 16 : -16, 0.7], to: [10 + i * 12, 34 + i * 8, i % 2 ? 24 : -20, 0.9] }}>
+                  <span>
+                    <b>{s.n}</b> {s.label}
+                  </span>
+                </Fly>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
-      </Reveal>
+      </div>
     </Chapter>
   );
 }

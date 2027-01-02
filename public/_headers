@@ -9,9 +9,6 @@
 /assets/*.webp
   ! Cache-Control
   Cache-Control: public, max-age=2592000
-/assets/*.mp4
-  ! Cache-Control
-  Cache-Control: public, max-age=2592000
 /assets/*.mp3
   ! Cache-Control
   Cache-Control: public, max-age=2592000

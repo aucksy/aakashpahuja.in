@@ -642,6 +642,12 @@ class AudioEngine {
     return { bass, mid, treble, overall, beat };
   }
 
+  /** The notes of this moment, low to high (0..255), as `bands()` last read them.
+   *  Null while nothing plays. For drawing only. */
+  spectrum(): Uint8Array | null {
+    return this.playing ? this.freq : null;
+  }
+
   /** Smoothed overall energy for the waveform ring. */
   getLevel(): number {
     return this._level;
