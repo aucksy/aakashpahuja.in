@@ -4,7 +4,6 @@ import { useIsPhone } from '@/lib/useIsMobile';
 import { beatKick } from '@/audio/beat';
 import { World, STOPS, type Look } from '@/world/World';
 import { calmMoment, worldReady } from '@/world/ready';
-import { CHAPTERS } from './chapters';
 
 /**
  * The living world behind the page: one swarm of lights that turns into a new shape at
@@ -22,13 +21,6 @@ const places = () => {
 
 const COVERS = '.apps-stage, .weigh-night, .night-stage';
 const ENTER_S = 2.5;
-
-function hexOf(accent: string): [number, number, number] {
-  const name = /var\((--[\w-]+)\)/.exec(accent)?.[1];
-  const hex = (name ? getComputedStyle(document.documentElement).getPropertyValue(name) : accent).trim();
-  const n = parseInt(hex.slice(1), 16);
-  return Number.isNaN(n) ? [0.4, 0.5, 0.9] : [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
 
 export default function WorldBackdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -85,13 +77,12 @@ export default function WorldBackdrop() {
         });
       };
 
-      const v: Look = { time: 0, enter: 0, flow: 0, day: state().theme === 'light' ? 1 : 0, beat: 0, burst: 0, travel: 0, way: 0, tint: hexOf(CHAPTERS[0].accent), ptr: [0, 0, 0] };
+      const v: Look = { time: 0, enter: 0, flow: 0, day: state().theme === 'light' ? 1 : 0, beat: 0, burst: 0, travel: 0, way: 0, ptr: [0, 0, 0] };
       let then = performance.now();
       let born = 0;
       let tick = 0;
-      let slow = 0;
-      let goal = v.tint;
-      let goalOf = '';
+      let late = 0; // ms, and how many pictures: the speed of the last while
+      let pics = 0;
       const ptr = { x: 0, y: 0, on: 0 };
 
       const frame = (now: number) => {
@@ -111,16 +102,18 @@ export default function WorldBackdrop() {
         const dt = Math.min(0.05, ms / 1000);
         if (!born) born = now;
 
-        // Too slow for a second: softer picture first, then fewer lights.
-        if (v.enter >= 1 && ms < 400) {
-          slow += ms > 24 ? 1 : -1.5;
-          if (slow < 0) slow = 0;
-          if (slow > 45) {
-            slow = -60;
-            if (sharp > 0.6) {
-              sharp *= 0.75;
-              size();
-            } else world.lighten();
+        // Too slow for two seconds: a softer picture first, then fewer lights.
+        if (v.enter >= 1 && ms < 250) {
+          late += ms;
+          pics++;
+          if (late > 2000) {
+            if (late / pics > 27) {
+              if (sharp > 0.6) {
+                sharp *= 0.75;
+                size();
+              } else world.lighten();
+            }
+            late = pics = 0;
           }
         }
 
@@ -138,15 +131,10 @@ export default function WorldBackdrop() {
         v.travel = (v.time * 0.5 + (window.scrollY / window.innerHeight) * 2.6) % 12;
         v.beat = st.reducedMotion || !st.audioStarted ? 0 : beatKick(false);
         v.day += ((st.theme === 'light' ? 1 : 0) - v.day) * (1 - Math.exp(-dt * 4));
-        const key = st.activeChapter + st.theme;
-        if (key !== goalOf) {
-          goalOf = key;
-          goal = hexOf((CHAPTERS.find((c) => c.id === st.activeChapter) ?? CHAPTERS[0]).accent);
-        }
-        for (let i = 0; i < 3; i++) v.tint[i] += (goal[i] - v.tint[i]) * (1 - Math.exp(-dt * 2.5));
         ptr.on *= Math.exp(-dt * 1.6);
         v.ptr = [ptr.x, ptr.y, ptr.on];
         world.draw(v);
+        canvas.dataset.speed = `${sharp}`;
       };
       world.draw(v); // the first picture now, so the graphics card has done its work before the burst
       raf = requestAnimationFrame(frame);

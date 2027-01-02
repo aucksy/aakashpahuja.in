@@ -113,6 +113,7 @@ export default function EnterControls() {
   const setAudioStarted = useExperience((s) => s.setAudioStarted);
   const toggleMute = useExperience((s) => s.toggleMute);
   const isMobile = useIsPhone();
+  const away = useExperience((s) => s.phase === 'world' && s.activeChapter !== 'hero');
   // Mobile: the volume dial is tucked behind the sound button and slides up on tap.
   const [sliderOpen, setSliderOpen] = useState(false);
   const soundGroupRef = useRef<HTMLDivElement>(null);
@@ -195,10 +196,10 @@ export default function EnterControls() {
   const centerKey = phase === 'overture' ? 'enter' : phase === 'loading' ? 'loading' : 'none';
 
   return (
-    <div className="hud" style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+    <div className="hud" data-away={away} style={{ position: 'fixed', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
       {/* Identity kicker — hidden on phones, where it would collide with the
           mute pill; the Hero re-states the name + title in-content just below. */}
-      <div style={{ position: 'absolute', top: 'clamp(18px,3vw,30px)', left: 'clamp(18px,3vw,30px)', ...mono, color: sceneMuted, transition: ease, display: isMobile ? 'none' : 'flex', gap: 10, alignItems: 'center' }}>
+      <div className="hud-name" style={{ position: 'absolute', top: 'clamp(18px,3vw,30px)', left: 'clamp(18px,3vw,30px)', ...mono, color: sceneMuted, transition: ease, display: isMobile ? 'none' : 'flex', gap: 10, alignItems: 'center' }}>
         <span style={{ width: 8, height: 8, borderRadius: 2, background: sceneAccent, boxShadow: `0 0 12px ${sceneAccent}`, transition: ease }} />
         Aakash Pahuja · Digital Product Manager · Vibe Coder
       </div>
@@ -328,7 +329,7 @@ export default function EnterControls() {
         </div>
       ) : (
         <div style={{ position: 'absolute', left: 'clamp(18px,3vw,30px)', bottom: 'clamp(18px,3vw,28px)', display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'auto' }}>
-          <span style={{ ...mono, fontSize: 9.5, color: sceneFaint, transition: ease }}>Volume · intensity</span>
+          <span className="hud-label" style={{ ...mono, fontSize: 9.5, color: sceneFaint, transition: ease }}>Volume · intensity</span>
           <input
             type="range"
             min={0}
@@ -344,7 +345,7 @@ export default function EnterControls() {
       {/* Dark / Light world toggle — desktop: horizontal text segments with a
           label. Mobile: horizontal, compact, icon-only (moon / sun), no label. */}
       <div style={{ position: 'absolute', right: 'clamp(18px,3vw,30px)', bottom: 'clamp(18px,3vw,28px)', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end', pointerEvents: 'auto' }}>
-        {!isMobile && <span style={{ ...mono, fontSize: 9.5, color: sceneFaint, transition: ease }}>World</span>}
+        {!isMobile && <span className="hud-label" style={{ ...mono, fontSize: 9.5, color: sceneFaint, transition: ease }}>World</span>}
         <div style={isMobile ? { display: 'flex', flexDirection: 'row', gap: 12, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.7))' } : { display: 'flex', flexDirection: 'row', gap: 3, padding: 4, ...glassPanel }}>
           <button style={segBtn(theme === 'dark', isMobile)} onClick={() => setTheme('dark')} aria-pressed={theme === 'dark'} aria-label="Dark world">
             {isMobile ? <MoonIcon /> : 'Dark'}

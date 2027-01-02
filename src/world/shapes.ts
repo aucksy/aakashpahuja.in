@@ -3,7 +3,7 @@ import { isLand } from './land';
 // The shapes that the swarm of lights takes. Every shape is the same lights in other
 // places, so one can always turn into the next. Unit: 1 = half the screen's height.
 
-export type ShapeName = 'ring' | 'galaxy' | 'sea' | 'hall' | 'tube' | 'globe' | 'embers';
+export type ShapeName = 'ring' | 'galaxy' | 'sea' | 'hall' | 'tube' | 'globe' | 'embers' | 'edge';
 
 /** Length of the corridor that the gates fly through. The shader wraps it. */
 export const TUNNEL = 12;
@@ -21,7 +21,9 @@ function dice(seed: number) {
 
 const PI2 = Math.PI * 2;
 
-export function makeShape(name: ShapeName, n: number): Float32Array {
+/** `aspect`: width by height of the window, so no lights are lost beside a phone. */
+export function makeShape(name: ShapeName, n: number, aspect: number): Float32Array {
+  const broad = Math.max(0.75, aspect * 1.2);
   const out = new Float32Array(n * 3);
   const r = dice(name.length * 7919 + n);
   const bell = () => (r() + r() + r() - 1.5) / 1.5;
@@ -68,8 +70,13 @@ export function makeShape(name: ShapeName, n: number): Float32Array {
       const thick = core ? 0.11 : 0.035;
       put(i, Math.cos(a) * d, bell() * thick, Math.sin(a) * d);
     } else if (name === 'sea') {
-      if (i % 7 === 0) put(i, (r() - 0.5) * 9, 0.15 + r() * 1.7, -3 - r() * 2); // stars over it
-      else put(i, (r() - 0.5) * 10, -0.62, 1.7 - Math.pow(r(), 0.8) * 9);
+      if (i % 8 === 0) put(i, (r() - 0.5) * 4.4 * broad, 0.15 + r() * 1.9, -3 - r() * 2); // stars over it
+      else {
+        // rows of light, as close to each other on the screen near the sky as at your feet
+        const row = Math.round(r() * 54) / 54;
+        const depth = 1.86 / (0.19 + row * 0.95);
+        put(i, (r() - 0.5) * 2 * broad * depth * 0.4, -0.62, 3 - depth);
+      }
     } else if (name === 'hall') {
       // a square corridor: rows of lights on four walls
       const side = Math.floor(r() * 4);
@@ -85,8 +92,14 @@ export function makeShape(name: ShapeName, n: number): Float32Array {
       const a = (Math.floor(r() * 6) / 6) * PI2 + z * PI2 + bell() * 0.3;
       const d = 1.45 + bell() * 0.22;
       put(i, Math.cos(a) * d * 1.25, Math.sin(a) * d, z * TUNNEL);
+    } else if (name === 'edge') {
+      // only the top of a planet, most lights close to its edge
+      const a = r() * PI2;
+      const d = 0.12 + Math.pow(r(), 0.8) * 0.62;
+      if (i % 6 === 0) put(i, (r() - 0.5) * 1.1 * broad, 1.22 + r() * 0.4, 0);
+      else put(i, Math.cos(a) * Math.sin(d), Math.cos(d) * (1 + r() * r() * 0.012), Math.sin(a) * Math.sin(d));
     } else {
-      put(i, (r() - 0.5) * 6.4, (r() - 0.5) * 3.4, 1.3 - r() * 4.5);
+      put(i, (r() - 0.5) * 3.2 * broad, (r() - 0.5) * 3.4, 1.3 - r() * 4.5);
     }
   }
   return out;

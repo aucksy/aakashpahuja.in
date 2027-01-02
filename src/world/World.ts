@@ -16,25 +16,33 @@ interface Stop {
   is: V4;
   /** strength of the light, size of a dot */
   look: [number, number];
+  /** the colour of the light here, by night and by day */
+  night: V3;
+  day: V3;
+  /** how much of a planet stands here (the ball of the sky), and how wide its air glows */
+  rim?: [number, number];
+  /** strength of a glowing heart */
+  core?: number;
   turn: (t: number) => V3;
 }
 
-const GALAXY: Stop = { shape: 'galaxy', wide: [0.36, 0.08, 0, 1.7], tall: [0.05, 0.1, 0, 1.15], is: [0, 0, 0, 0], look: [0.8, 1], turn: (t) => [1.02, t * 0.07, -0.34] };
+const hex = (n: number): V3 => [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 const BALL: V4 = [0, 0, 0, 1];
 const WAY: V4 = [0, 1, 0, 0];
+const AIR: V4 = [0, 0, 0, 0];
 
 /** One for each place on the page, in order (see `places` in WorldBackdrop). */
 export const STOPS: Stop[] = [
-  GALAXY,
-  { shape: 'sea', wide: [0, -0.16, 0, 1], tall: [0, -0.22, 0, 1], is: [1, 0, 0, 0], look: [0.85, 0.95], turn: () => [0, 0, 0] },
-  { shape: 'hall', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.8], is: WAY, look: [1, 1], turn: (t) => [0, 0, t * 0.03] },
-  { shape: 'globe', wide: [0.58, -0.04, -0.2, 1.02], tall: [0.4, 0.3, -0.2, 0.62], is: BALL, look: [0.75, 0.8], turn: (t) => [0.34, t * 0.09 + 2.9, 0.1] },
-  { shape: 'tube', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.72], is: WAY, look: [1, 1.1], turn: (t) => [0, 0, t * 0.05] },
-  { shape: 'embers', wide: [0, 0, 0, 1], tall: [0, 0, 0, 1], is: [0, 0, 1, 0], look: [0.8, 1.15], turn: () => [0, 0, 0] },
-  { shape: 'globe', wide: [0, -5.45, -3, 4.7], tall: [0, -5.5, -3, 4.7], is: BALL, look: [1, 1.5], turn: (t) => [1.05, t * 0.03 + 2.4, 0] },
+  { shape: 'galaxy', wide: [0.4, 0.1, 0, 1.75], tall: [0.05, 0.02, 0, 1.2], is: AIR, look: [0.95, 1.1], core: 1, night: hex(0x3fb8d8), day: hex(0xff9a7a), turn: (t) => [1.02, t * 0.07, -0.34] },
+  { shape: 'sea', wide: [0, -0.16, 0, 1], tall: [0, -0.2, 0, 1], is: [1, 0, 0, 0], look: [1.3, 1.15], night: hex(0xd8508f), day: hex(0xffb070), turn: () => [0, 0, 0] },
+  { shape: 'hall', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.8], is: WAY, look: [1.9, 1.5], night: hex(0x6f63f2), day: hex(0x9b86f0), turn: (t) => [0, 0, t * 0.03] },
+  { shape: 'globe', wide: [0.6, 0.02, -0.2, 1.12], tall: [0.42, 0.34, -0.2, 0.66], is: BALL, look: [1.15, 0.95], rim: [1, 7], night: hex(0x3b78ff), day: hex(0x6f9be0), turn: (t) => [0.34, t * 0.09 + 2.9, 0.1] },
+  { shape: 'tube', wide: [0, 0, 0, 1], tall: [0, 0, 0, 0.72], is: WAY, look: [1.8, 1.6], night: hex(0xff6a55), day: hex(0xff8f6a), turn: (t) => [0, 0, t * 0.05] },
+  { shape: 'embers', wide: [0, 0, 0, 1], tall: [0, 0, 0, 1], is: [0, 0, 1, 0], look: [1, 1.25], night: hex(0x8b5bf7), day: hex(0xc79af0), turn: () => [0, 0, 0] },
+  { shape: 'edge', wide: [0, -6.05, -3, 4.7], tall: [0, -5.95, -3, 4.7], is: AIR, look: [1.25, 1.3], rim: [1, 3.4], night: hex(0xff5f8a), day: hex(0xffa27a), turn: (t) => [0, t * 0.025, 0] },
 ];
 
-const START: Stop = { shape: 'ring', wide: [0, 0, 0, 0.25], tall: [0, 0, 0, 0.25], is: [0, 0, 0, 0], look: [1, 0.9], turn: (t) => [0, 0, t * 0.5] };
+const START: Stop = { ...STOPS[0], shape: 'ring', wide: [0, 0, 0, 0.25], tall: [0, 0, 0, 0.25], look: [1, 0.9], core: 0, turn: (t) => [0, 0, t * 0.5] };
 
 const NIGHT: V3[] = [[0.36, 0.9, 0.88], [0.55, 0.48, 0.97], [1, 0.42, 0.7]];
 const DAY: V3[] = [[0.87, 0.38, 0.4], [0.93, 0.6, 0.27], [0.2, 0.52, 0.58]];
@@ -56,7 +64,6 @@ export interface Look {
   burst: number;
   travel: number;
   way: number;
-  tint: V3;
   ptr: V3;
 }
 
@@ -97,9 +104,9 @@ export class World {
       gl.linkProgram(p);
       return p;
     });
-    for (const name of ['ring', 'galaxy', 'sea', 'hall', 'globe', 'tube', 'embers'] as ShapeName[]) {
+    for (const name of ['ring', 'galaxy', 'sea', 'hall', 'globe', 'tube', 'embers', 'edge'] as ShapeName[]) {
       await rest();
-      w.shapes.set(name, w.buffer(makeShape(name, count)));
+      w.shapes.set(name, w.buffer(makeShape(name, count, window.innerWidth / window.innerHeight)));
     }
     w.seeds = w.buffer(makeSeeds(count));
     w.quad = w.buffer(new Float32Array([-1, -1, 3, -1, -1, 3]));
@@ -132,28 +139,13 @@ export class World {
 
   /** Fewer lights, when the machine can not keep up. */
   lighten() {
-    this.share = Math.max(0.45, this.share * 0.72);
+    this.share = Math.max(0.55, this.share * 0.75);
   }
 
   draw(v: Look) {
     const { gl, aspect } = this;
     const tall = aspect < 1;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-
-    gl.disable(gl.BLEND);
-    gl.useProgram(this.sky);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
-    const a = gl.getAttribLocation(this.sky, 'a_p');
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform1f(this.u(this.sky, 'u_day'), v.day);
-    gl.uniform1f(this.u(this.sky, 'u_time'), v.time);
-    gl.uniform1f(this.u(this.sky, 'u_aspect'), aspect);
-    gl.uniform1f(this.u(this.sky, 'u_beat'), v.beat);
-    gl.uniform1f(this.u(this.sky, 'u_way'), v.way);
-    gl.uniform3fv(this.u(this.sky, 'u_tint'), v.tint);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.disableVertexAttribArray(a);
 
     // Which two shapes, and how far between them.
     let from: Stop;
@@ -167,6 +159,35 @@ export class World {
       const i = Math.min(STOPS.length - 2, Math.max(0, Math.floor(v.flow)));
       [from, to, mix] = [STOPS[i], STOPS[i + 1], v.flow - i];
     }
+
+    const at = (q: Stop) => (tall ? q.tall : q.wide);
+    const blend = (x: number, y: number, k: number) => x + (y - x) * k;
+    const soft = mix * mix * (3 - 2 * mix);
+    const tint = [0, 1, 2].map((c) => blend(blend(from.night[c], to.night[c], soft), blend(from.day[c], to.day[c], soft), v.day));
+    // A planet rises with its shape and sinks when the shape goes.
+    const host = (to.rim?.[0] ?? 0) * soft > (from.rim?.[0] ?? 0) * (1 - soft) ? to : from;
+    const up = host.rim ? Math.pow(host === to ? soft : 1 - soft, 2) : 0;
+    const [bx, by, bz, size] = at(host);
+    const heart = at(from.core ? from : to);
+    const glow = blend(from.core ?? 0, to.core ?? 0, soft);
+
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.sky);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    const a = gl.getAttribLocation(this.sky, 'a_p');
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(this.u(this.sky, 'u_day'), v.day);
+    gl.uniform1f(this.u(this.sky, 'u_time'), v.time);
+    gl.uniform1f(this.u(this.sky, 'u_aspect'), aspect);
+    gl.uniform1f(this.u(this.sky, 'u_beat'), v.beat);
+    gl.uniform1f(this.u(this.sky, 'u_way'), v.way);
+    gl.uniform3fv(this.u(this.sky, 'u_tint'), tint);
+    gl.uniform4f(this.u(this.sky, 'u_ball'), bx * aspect, by - (1 - up) * size * 0.25, bz, size * 0.985);
+    gl.uniform2f(this.u(this.sky, 'u_rim'), up, host.rim?.[1] ?? 6);
+    gl.uniform3f(this.u(this.sky, 'u_core'), heart[0] * aspect, heart[1], glow);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disableVertexAttribArray(a);
 
     const p = this.dots;
     gl.enable(gl.BLEND);
@@ -201,10 +222,10 @@ export class World {
     gl.uniform2fv(this.u(p, 'u_lookB'), to.look);
     gl.uniform3fv(this.u(p, 'u_ptr'), v.ptr);
     for (let i = 0; i < 3; i++) {
-      const k = i === 0 ? 0.55 : 0.15; // the chapter's own colour leads
+      const k = i === 0 ? 0.55 : 0.15; // the colour of the place leads
       gl.uniform3fv(this.u(p, `u_c${i}`), [0, 1, 2].map((c) => {
         const own = NIGHT[i][c] + (DAY[i][c] - NIGHT[i][c]) * v.day;
-        return own + (v.tint[c] - own) * k;
+        return own + (tint[c] - own) * k;
       }));
     }
     gl.drawArrays(gl.POINTS, 0, Math.round(this.count * this.share));

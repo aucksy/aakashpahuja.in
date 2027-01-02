@@ -163,7 +163,7 @@ html::-webkit-scrollbar {
   --door: 2000px; /* across; Portal.tsx measures it */
   --mid: 50vh; /* the middle of the window */
 }
-.portal-hole {
+.door-hole {
   position: absolute;
   left: calc(50% - var(--door) / 2);
   top: calc(50% - var(--door) / 2);
@@ -174,8 +174,8 @@ html::-webkit-scrollbar {
   background: #05060b;
   will-change: transform;
 }
-html[data-theme='light'] .portal-hole { background: #fae7d3; }
-.portal-in {
+html[data-theme='light'] .door-hole { background: #fae7d3; }
+.door-in {
   position: absolute;
   left: calc(50% - 50vw);
   top: calc(50% - var(--mid));
@@ -183,16 +183,16 @@ html[data-theme='light'] .portal-hole { background: #fae7d3; }
   will-change: transform;
 }
 /* lvh: it also fills the strip that a phone frees when its address bar goes */
-.portal-in,
+.door-in,
 .world {
   display: block;
   width: 100vw;
   height: 100vh;
   height: 100lvh;
 }
-.portal-door[data-door='shut'] .portal-hole { opacity: 0; transform: scale(0.004); }
-.portal-door[data-door='open'] .portal-hole { inset: 0 0 auto; width: 100vw; height: 100vh; height: 100lvh; border-radius: 0; will-change: auto; }
-.portal-door[data-door='open'] .portal-in { inset: 0; will-change: auto; }
+.portal-door[data-door='shut'] .door-hole { opacity: 0; transform: scale(0.004); }
+.portal-door[data-door='open'] .door-hole { inset: 0 0 auto; width: 100vw; height: 100vh; height: 100lvh; border-radius: 0; will-change: auto; }
+.portal-door[data-door='open'] .door-in { inset: 0; will-change: auto; }
 .portal-door > canvas {
   position: absolute;
   left: calc(50% - 224px);
@@ -203,6 +203,13 @@ html[data-theme='light'] .portal-hole { background: #fae7d3; }
   will-change: transform, opacity;
 }
 .portal-door[data-door='open'] > canvas { display: none; }
+
+/* On the way down the fixed words step back, so nothing lies over the scenes. */
+.hud-name,
+.hud-label { transition: opacity 0.5s ease !important; }
+.hud[data-away='true'] .hud-name,
+.hud[data-away='true'] .hud-label { opacity: 0; }
+.hud[data-away='true'] > div:hover > .hud-label { opacity: 1; }
 
 /* The chapter rail needs room — hide it on narrower viewports (§15). */
 @media (max-width: 1180px) {

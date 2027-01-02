@@ -56,8 +56,8 @@ export default function Portal({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = root.current;
     if (!el || !opening) return;
-    const hole = el.querySelector<HTMLElement>('.portal-hole')!;
-    const inside = el.querySelector<HTMLElement>('.portal-in')!;
+    const hole = el.querySelector<HTMLElement>('.door-hole')!;
+    const inside = el.querySelector<HTMLElement>('.door-in')!;
     const rings = [...el.querySelectorAll<HTMLElement>('canvas[data-ring]')];
     const done = () => {
       el.dataset.door = 'open';
@@ -105,8 +105,8 @@ export default function Portal({ children }: { children: ReactNode }) {
 
   return (
     <div ref={root} className="portal-door" data-door="shut" aria-hidden="true">
-      <div className="portal-hole">
-        <div className="portal-in">{children}</div>
+      <div className="door-hole">
+        <div className="door-in">{children}</div>
       </div>
       {COLOURS.map((c) => (
         <canvas key={c} data-ring width={SIZE} height={SIZE} />

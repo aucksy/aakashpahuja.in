@@ -11,6 +11,9 @@ precision highp float;
 varying vec2 v;
 uniform float u_day, u_time, u_aspect, u_beat, u_way;
 uniform vec3 u_tint;
+uniform vec4 u_ball;  // a planet: its middle and its size
+uniform vec2 u_rim;   // how much of it shows, and how wide its air glows
+uniform vec3 u_core;  // the heart of the galaxy: place and strength
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
   vec2 p = vec2((v.x-.5)*u_aspect, v.y-.5);
@@ -20,8 +23,10 @@ void main(){
   float a = exp(-3.2*length((p-vec2(.38*u_aspect,.34))*vec2(.9,1.25)));
   float b = exp(-3.6*length((p-vec2(-.42*u_aspect,-.42))*vec2(.9,1.2)));
   float cloud = (a+b*.7)*(.55+.75*n);
-  vec3 night = mix(vec3(.012,.014,.030), vec3(.030,.036,.082), smoothstep(0.,1.,v.y));
-  night += u_tint*cloud*(.30+.10*u_beat);
+  vec3 night = mix(vec3(.016,.013,.045), vec3(.034,.030,.105), smoothstep(0.,1.,v.y));
+  night += u_tint*cloud*(.30+.14*u_beat);
+  float core = length((p*2.-u_core.xy)*vec2(1.,1.35));
+  night += u_core.z*(mix(u_tint,vec3(1.,.86,.95),.35)*exp(-core*3.4)*.34+vec3(.5,.36,.95)*exp(-core*1.5)*.13)*(1.+.5*u_beat);
   // day: a low sun that crosses the sky on your way down the page
   vec2 sun = vec2(mix(.36,-.36,u_way)*u_aspect, .18+.16*sin(u_way*3.1416));
   float d = length(p-sun);
@@ -29,6 +34,19 @@ void main(){
   day = mix(day, vec3(1.,.985,.93), .9*exp(-d*d*16.));
   day = mix(day, vec3(1.,.80,.60), .34*exp(-d*2.1));
   day = mix(day, mix(u_tint,vec3(1.,.93,.88),.55), .34*clamp(cloud,0.,1.));
+  // the planet, from the same eye as the lights: the nearest that this line of sight
+  // comes to it decides between its dark body, the edge, and the air above it
+  vec3 dir = normalize(vec3(p*2.,-3.));
+  vec3 oc = vec3(0.,0.,3.)-u_ball.xyz;
+  float b2 = dot(oc,dir);
+  float h = sqrt(max(dot(oc,oc)-b2*b2,0.))-u_ball.w;
+  float body = smoothstep(.006,-.006,h)*u_rim.x;
+  float lean = .55+.45*dot(normalize(p*2.-u_ball.xy/(3.-u_ball.z)*3.+1e-4), vec2(.5,.866));
+  float air = h > 0. ? exp(-h*u_rim.y) : exp(h*u_rim.y*1.1);
+  night = mix(night, night*.35+vec3(.006,.008,.022), body);
+  night += u_rim.x*lean*(mix(u_tint,vec3(.75,.85,1.),.3)*air*.62+vec3(1.,.95,.95)*exp(-abs(h)*u_rim.y*7.)*.55);
+  day = mix(day, mix(vec3(1.,.90,.80),u_tint,.16), body*.72);
+  day = mix(day, vec3(1.,.99,.95), u_rim.x*lean*clamp(air*.55+exp(-abs(h)*u_rim.y*6.)*.5,0.,1.));
   vec3 c = mix(night, day, u_day);
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy)-.5)/255., 1.);
 }`;
@@ -87,7 +105,7 @@ void main(){
   float twinkle = .72+.28*sin(u_time*(1.+a_seed.x*2.2)+w*3.);
   float px = u_px*look.y*size*min(k,5.)*(1.+u_beat*.55)*mix(1.,1.75,u_day);
   gl_PointSize = clamp(px, 1.3, 46.);
-  float far = smoothstep(9.5,3.2,depth);
+  float far = smoothstep(12.5,3.4,depth);
   // a dot can not get smaller than a pixel, so it gets weaker
   float weak = min(1., px/1.3);
   float a = lit*look.x*far*weak*mix(twinkle,1.,u_day)*(1.+u_beat*.5)*smoothstep(.16,.7,depth);
