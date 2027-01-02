@@ -272,6 +272,11 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
 .app-links:has(.is-film) .app-link { padding: 0 19px; }
 .app-link.is-film { gap: 9px; border: 1.5px solid color-mix(in srgb, var(--ink) 46%, transparent); background: rgba(8, 6, 12, 0.6); color: var(--ink); font-family: inherit; cursor: pointer; }
 .app-link.is-film::before { content: ''; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: currentColor; }
+/* On a phone both buttons share one row. */
+@media (max-width: 640px) {
+  .app-links:has(.is-film) { gap: 0 8px; }
+  .app-links:has(.is-film) .app-link { padding: 0 14px; font-size: 15px; white-space: nowrap; }
+}
 .app-mail { display: none; }
 
 /* a film over the page */
