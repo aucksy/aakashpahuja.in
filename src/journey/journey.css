@@ -277,6 +277,7 @@ html[data-theme='light'] .room:not([data-app='dialed']) .app-tag { color: color-
   .app-links:has(.is-film) { gap: 0 8px; }
   .app-links:has(.is-film) .app-link { padding: 0 14px; font-size: 15px; white-space: nowrap; }
 }
+@media (max-width: 380px) { .app-links:has(.is-film) .app-link { padding: 0 11px; font-size: 14px; } }
 .app-mail { display: none; }
 
 /* a film over the page */
