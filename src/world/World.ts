@@ -45,7 +45,7 @@ export const STOPS: Stop[] = [
 const START: Stop = { ...STOPS[0], shape: 'ring', wide: [0, 0, 0, 0.25], tall: [0, 0, 0, 0.25], look: [1, 0.9], core: 0, turn: (t) => [0, 0, t * 0.5] };
 
 const NIGHT: V3[] = [[0.36, 0.9, 0.88], [0.55, 0.48, 0.97], [1, 0.42, 0.7]];
-const DAY: V3[] = [[0.96, 0.5, 0.48], [0.98, 0.73, 0.35], [0.36, 0.71, 0.74]];
+const DAY: V3[] = [[0.97, 0.47, 0.45], [0.99, 0.7, 0.34], [0.97, 0.58, 0.72]];
 
 function spin([x, y, z]: V3): Float32Array {
   const [a, b, c, d, e, f] = [Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)];
@@ -230,6 +230,6 @@ export class World {
         return own + (tint[c] - own) * k;
       }));
     }
-    gl.drawArrays(gl.POINTS, 0, Math.round(this.count * this.share));
+    gl.drawArrays(gl.POINTS, 0, Math.round(this.count * this.share * (1 - 0.42 * v.day)));
   }
 }

@@ -131,6 +131,9 @@ html::-webkit-scrollbar {
   display: none;
 }
 
+html[data-theme='light']:not([data-night]) .hud input[type='range']::-webkit-slider-runnable-track { background: rgba(35, 26, 46, 0.28); }
+html[data-theme='light']:not([data-night]) .hud input[type='range']::-moz-range-track { background: rgba(35, 26, 46, 0.28); }
+
 /* --- Flying through the glass (landing -> world) ---------------------------
    transform + opacity only, so the compositor plays it at full rate even while
    the main thread mounts the journey. */

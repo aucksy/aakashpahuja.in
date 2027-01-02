@@ -101,9 +101,9 @@ void main(){
   gl_Position = vec4(s.x/u_aspect, s.y, 0., 1.);
   if (depth < .16) gl_Position = vec4(3.,3.,0.,1.);
   float big = step(1.5,a_seed.y);
-  float size = mix(.5+1.9*pow(min(a_seed.y,1.),7.), 3.2, big);
+  float size = mix(mix(.5,.95,u_day)+1.9*pow(min(a_seed.y,1.),7.), 3.2, big);
   float twinkle = .72+.28*sin(u_time*(1.+a_seed.x*2.2)+w*3.);
-  float px = u_px*look.y*size*min(k,5.)*(1.+u_beat*.55)*mix(1.,1.75,u_day);
+  float px = u_px*look.y*size*min(k,5.)*(1.+u_beat*.55)*mix(1.,1.8,u_day);
   gl_PointSize = clamp(px, 1.3, 46.);
   float far = smoothstep(12.5,3.4,depth);
   // a dot can not get smaller than a pixel, so it gets weaker
