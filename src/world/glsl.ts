@@ -37,7 +37,8 @@ export const VERT = `
 precision highp float;
 attribute vec3 a_from, a_to;
 attribute vec4 a_seed;
-uniform float u_mix, u_time, u_aspect, u_px, u_beat, u_day, u_travel, u_loop, u_burst;
+uniform float u_mix, u_time, u_aspect, u_px, u_beat, u_travel, u_loop, u_burst;
+uniform mediump float u_day; // the same precision as in FRAG, or the two do not link
 uniform vec4 u_atA, u_atB;   // x (parts of the half width), y, z, size
 uniform vec4 u_isA, u_isB;   // sea, corridor, rising, ball
 uniform mat3 u_turnA, u_turnB;
@@ -99,7 +100,7 @@ void main(){
 
 export const FRAG = `
 precision mediump float;
-uniform float u_day;
+uniform mediump float u_day;
 varying vec4 v_c;
 varying vec2 v_spin;
 void main(){
